@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pandas as pd
 from app.strategy import build_signal
-from app.research import _sentiment
+from app.research import _sentiment, _event_classification
 
 def test_strategy_returns_observations_not_trade_instruction():
     rows = []
@@ -49,3 +49,9 @@ def test_backtest_rejects_invalid_side():
         assert False, "invalid side should fail"
     except ValueError:
         assert True
+
+def test_event_classification_is_caveated():
+    result = _event_classification("RBI monetary policy decision and inflation data")
+    assert "central_bank_policy" in result["event_categories"]
+    assert "inflation_and_growth" in result["event_categories"]
+    assert "not a verified" in result["classification_note"]

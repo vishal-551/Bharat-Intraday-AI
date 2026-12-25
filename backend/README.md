@@ -37,3 +37,7 @@ Protected endpoints:
 Successful and failed market refresh and learning-ingestion operations are recorded as `admin_audit` entries in the configured memory store. Audit details exclude credentials and API-key values. If MongoDB is unavailable, the existing SQLite fallback is used and may not persist on an ephemeral host.
 
 Use the dashboard only over HTTPS. Set the admin username and a unique strong password as Render secrets; do not commit them or enter them in frontend source. This is an operations console for an information-only research product, not a trading terminal.
+
+
+Additional protected operations endpoint:
+- `GET /api/admin/agent-health` — reports backend, market data, AI configuration and persistent-memory health. It deliberately distinguishes key presence from verified API connectivity and flags stale market data and non-persistent SQLite fallback.

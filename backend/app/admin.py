@@ -8,7 +8,7 @@ import secrets
 import time
 from collections import defaultdict, deque
 from threading import Lock
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from .market_provider import feed
 from .learning_memory import ingest_daily_news, recent_records, save_record, storage_status
@@ -84,7 +84,7 @@ def create_admin_session(payload: AdminLogin, request: Request) -> dict:
     return {"access_token": token, "token_type": "Bearer", "expires_in": _ADMIN_SESSION_TTL_SECONDS}
 
 
-def require_admin(authorization: str | None = None) -> bool:
+def require_admin(authorization: str | None = Header(default=None)) -> bool:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Admin session required.")
     token = authorization[7:].strip()

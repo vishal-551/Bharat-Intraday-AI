@@ -124,9 +124,11 @@ def test_agent_health_distinguishes_configured_from_verified(monkeypatch):
     })
     result = admin.admin_agent_health(True)
     assert result["mode"] == "INFORMATION_ONLY"
-    assert result["checks"]["ai_configuration"]["ok"] is True
+    assert result["checks"]["ai_configuration"]["ok"] is False
+    assert result["checks"]["ai_configuration"]["state"] == "configured_unverified"
     assert result["checks"]["ai_configuration"]["connection_verified"] is False
     assert result["checks"]["market_data"]["fresh"] is False
+    assert result["checks"]["market_data"]["state"] == "stale_data"
     assert result["checks"]["persistent_memory"]["ok"] is False
     assert result["overall_state"] == "degraded_or_setup_required"
 
@@ -141,4 +143,5 @@ def test_agent_health_reports_missing_ai_configuration(monkeypatch):
     })
     result = admin.admin_agent_health(True)
     assert result["checks"]["ai_configuration"]["state"] == "not_configured"
+    assert result["checks"]["ai_configuration"]["key_present"] is False
     assert result["overall_state"] == "degraded_or_setup_required"

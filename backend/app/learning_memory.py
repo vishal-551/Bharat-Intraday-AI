@@ -10,21 +10,47 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
+
+_mongo_client = None
+_mongo_db = None
+_mongo_lock = Lock()
+_mongo_error = None
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
 
 def _mongo():
+    global _mongo_client, _mongo_db, _mongo_error
     uri = os.getenv("MONGODB_URI", "").strip()
     if not uri:
+        _mongo_error = "MONGODB_URI not configured"
         return None
-    try:
-        from pymongo import MongoClient
-        client = MongoClient(uri, serverSelectionTimeoutMS=4000)
-        client.admin.command("ping")
-        return client[os.getenv("MONGODB_DATABASE", "bharat_intraday_ai")]
-    except Exception:
-        return None
+    with _mongo_lock:
+        if _mongo_db is not None:
+            return _mongo_db
+        try:
+            from pymongo import MongoClient
+            client = MongoClient(uri, serverSelectionTimeoutMS=4000, connectTimeoutMS=4000)
+            client.admin.command("ping")
+            _mongo_client = client
+            _mongo_db = client[os.getenv("MONGODB_DATABASE", "bharat_intraday_ai")]
+            _mongo_error = None
+            return _mongo_db
+        except Exception as exc:
+            _mongo_error = type(exc).__name__ + ": " + str(exc)[:180]
+            return None
+
+def storage_status():
+    db = _mongo()
+    if db is not None:
+        return {"storage": "mongodb_atlas", "persistent_store_configured": True,
+                "persistent_store_connected": True, "fallback_active": False, "error": None}
+    configured = bool(os.getenv("MONGODB_URI", "").strip())
+    return {"storage": "sqlite_local", "persistent_store_configured": configured,
+            "persistent_store_connected": False, "fallback_active": True,
+            "error": _mongo_error,
+            "warning": "SQLite is not durable on ephemeral hosting. MongoDB Atlas is not currently reachable."}
 
 def _sqlite():
     path = Path(os.getenv("LEARNING_DB_PATH", "./data/learning_memory.sqlite3"))

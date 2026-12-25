@@ -1,6 +1,6 @@
-const CACHE_NAME = 'bharat-intraday-ai-shell-v1';
+const CACHE_NAME = 'bharat-intraday-ai-shell-v2';
 const APP_BASE = '/Bharat-Intraday-AI/';
-const APP_SHELL = [APP_BASE, APP_BASE + 'manifest.webmanifest', APP_BASE + 'icons/app-icon.svg'];
+const APP_SHELL = [APP_BASE, APP_BASE + 'index.html', APP_BASE + 'manifest.webmanifest', APP_BASE + 'icons/app-icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));

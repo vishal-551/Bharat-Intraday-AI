@@ -177,11 +177,13 @@ def test_readiness_requires_admin_and_returns_only_safe_service_labels(monkeypat
     assert "openai_key" not in serialized.lower()
 
 
-def test_admin_session_is_random_expires_and_can_be_revoked(monkeypatch):
+def test_admin_session_is_random_expires_and_can_be_revoked(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
+    from app import learning_memory
+    monkeypatch.setenv("LEARNING_DB_PATH", str(tmp_path / "sessions.sqlite3"))
+    monkeypatch.setattr(learning_memory, "_mongo", lambda: None)
     monkeypatch.setenv("ADMIN_USERNAME", "operator")
     monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
-    admin._admin_sessions.clear()
     client = TestClient(app)
     login = client.post("/api/admin/session", json={
         "username": "operator", "password": "strong-test-secret"
@@ -190,26 +192,32 @@ def test_admin_session_is_random_expires_and_can_be_revoked(monkeypatch):
     token = login.json()["access_token"]
     assert len(token) >= 48
     assert login.json()["token_type"] == "Bearer"
-    assert client.get("/api/admin/status", headers={"Authorization": "Bearer " + token}).status_code == 200
-    logout = client.delete("/api/admin/session", headers={"Authorization": "Bearer " + token})
+    headers = {"Authorization": "Bearer " + token}
+    assert client.get("/api/admin/status", headers=headers).status_code == 200
+    logout = client.delete("/api/admin/session", headers=headers)
     assert logout.status_code == 200
-    assert client.get("/api/admin/status", headers={"Authorization": "Bearer " + token}).status_code == 401
+    assert client.get("/api/admin/status", headers=headers).status_code == 401
 
 
-def test_admin_session_expiry_is_enforced(monkeypatch):
+def test_admin_session_expiry_is_enforced_and_cleaned(monkeypatch, tmp_path):
+    import hashlib
+    import time
     from fastapi.testclient import TestClient
+    from app import learning_memory
+    monkeypatch.setenv("LEARNING_DB_PATH", str(tmp_path / "sessions.sqlite3"))
+    monkeypatch.setattr(learning_memory, "_mongo", lambda: None)
     monkeypatch.setenv("ADMIN_USERNAME", "operator")
     monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
-    admin._admin_sessions.clear()
     client = TestClient(app)
     login = client.post("/api/admin/session", json={
         "username": "operator", "password": "strong-test-secret"
     })
     token = login.json()["access_token"]
-    admin._admin_sessions[token] = 1
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    learning_memory.store_admin_session(digest, time.time() - 1)
     response = client.get("/api/admin/status", headers={"Authorization": "Bearer " + token})
     assert response.status_code == 401
-    assert token not in admin._admin_sessions
+    assert learning_memory.get_admin_session_expiry(digest) is None
 
 
 def test_admin_login_throttles_invalid_credentials(monkeypatch):

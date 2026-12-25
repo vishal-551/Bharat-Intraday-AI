@@ -38,7 +38,7 @@ def _mongo():
             _mongo_error = None
             return _mongo_db
         except Exception as exc:
-            _mongo_error = type(exc).__name__ + ": " + str(exc)[:180]
+            _mongo_error = type(exc).__name__
             return None
 
 def storage_status():

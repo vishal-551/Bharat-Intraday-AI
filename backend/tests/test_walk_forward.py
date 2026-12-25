@@ -58,3 +58,24 @@ def test_backtest_rejects_invalid_ohlc_range():
     frame=candles()
     frame.loc[10,"high"]=frame.loc[10,"low"]-1
     with pytest.raises(ValueError): run_backtest(frame)
+
+
+def test_walk_forward_confluence_uses_same_fixed_rules_and_cost_model():
+    frame=candles(260)
+    result=run_walk_forward(frame,strategy="indicator_confluence",train_fraction=0.7,
+        initial_capital=75000,quantity=2,side="long_short",slippage_bps=12,fee_per_order=18)
+    assert result["method"]=="chronological_holdout"
+    assert result["train"]["strategy_id"]=="indicator_confluence"
+    assert result["out_of_sample"]["strategy_id"]=="indicator_confluence"
+    assert result["out_of_sample"]["assumptions"]["slippage_bps_per_side"]==12
+    assert result["out_of_sample"]["assumptions"]["fee_per_order"]==18
+    split=int(len(frame)*0.7)
+    assert all(t["entry_bar"]>=split for t in result["out_of_sample"]["trades"])
+    assert result["out_of_sample"]["max_drawdown_pct"]>=0
+
+
+def test_confluence_backtest_rejects_missing_volume_as_no_confirmed_entries():
+    frame=candles(180).drop(columns=["volume"])
+    result=run_backtest(frame,strategy="indicator_confluence")
+    assert result["strategy_diagnostics"]["volume_confirmed_bars"]==0
+    assert result["trade_count"]==0

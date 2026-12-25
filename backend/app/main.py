@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
-from .risk import position_size
+from .risk import position_size, aggregate_portfolio_risk
 from .backtesting import run_backtest, run_walk_forward
 from .research import get_briefing
 from .knowledge import library, psychology
@@ -190,6 +190,31 @@ def risk_reward(
         "reward_risk_ratio": round(ratio, 4),
         "break_even_win_rate_pct_before_costs": round(100 / (1 + ratio), 2),
         "warning": "Hypothetical price-distance arithmetic only. Excludes costs, slippage, gaps and execution uncertainty; not a forecast or trade recommendation."
+    }
+
+
+class PortfolioPosition(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    quantity: int = Field(gt=0, le=10000000)
+    entry: float = Field(gt=0)
+    stop: float = Field(gt=0)
+    direction: str = Field(default="long", pattern="^(long|short)$")
+
+
+class PortfolioRiskRequest(BaseModel):
+    positions: list[PortfolioPosition] = Field(min_length=1, max_length=50)
+
+
+@app.post("/api/risk/portfolio")
+def portfolio_risk(payload: PortfolioRiskRequest):
+    """Aggregate hypothetical stop risk for user-entered positions; no trade advice."""
+    try:
+        result = aggregate_portfolio_risk([item.model_dump() for item in payload.positions])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return {
+        **result,
+        "warning": "Illustrative portfolio arithmetic only. Does not model correlation, gaps, costs, liquidity or execution. Not a trade recommendation."
     }
 
 

@@ -18,7 +18,7 @@ export default function MarketChart({symbol,timeframe,onStatus}){
   let active=true;
   (async()=>{
    try{
-    if(!import.meta.env.VITE_API_URL)throw new Error('Backend URL configure nahi hai. GitHub Pages sirf frontend host karta hai.');
+    if(!import.meta.env.VITE_API_URL)throw new Error('Backend abhi deploy/configure nahi hai. Neeche diye gaye Render setup ke baad VITE_API_URL set karna hoga.');
     const res=await fetch(API+'/candles/'+encodeURIComponent(symbol)+'?timeframe='+timeframe);
     const json=await res.json();if(!res.ok)throw new Error(json.detail||'Market data unavailable');
     const rows=(json.candles||[]).map(x=>({...x,time:Math.floor(new Date(x.time).getTime()/1000)})).filter(x=>Number.isFinite(x.time)&&x.open&&x.high&&x.low&&x.close);

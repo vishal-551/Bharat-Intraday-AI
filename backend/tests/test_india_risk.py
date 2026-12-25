@@ -107,9 +107,10 @@ def test_cash_budget_reserves_cash_buffer_and_applies_three_quantity_caps():
     assert result["risk_budget_inr"] == 1000
     assert result["cash_reserve_inr"] == 20000
     assert result["deployable_capital_inr"] == 80000
-    assert result["suggested_quantity"] == 200
-    assert result["position_value_inr"] == 50000
-    assert result["estimated_stop_risk_inr"] == 1000
+    assert result["suggested_quantity"] == 100
+    assert result["position_value_inr"] == 25000
+    assert result["estimated_stop_risk_inr"] == 500
+    assert "max_position_exposure" in result["binding_limits"]
 
 
 def test_cash_buffer_can_be_the_binding_limit():
@@ -134,15 +135,15 @@ def test_max_position_exposure_accounts_for_existing_exposure():
 def test_derivative_budget_requires_fresh_official_nse_lot_metadata_and_rounds_to_lots():
     today = date.today()
     result = calculate_india_budget(
-        capital=1000000, risk_percent=1, cash_buffer_percent=20,
+        capital=10000000, risk_percent=1, cash_buffer_percent=20,
         max_position_exposure_percent=50, entry=25000, stop=24900,
         product_type="FUTURES", lot_size=50,
         lot_size_as_of=today.isoformat(),
         lot_size_source="NSE_PERMITTED_LOT_SIZE_REPORT", today=today,
     )
     assert result["status"] == "CALCULATED"
-    assert result["suggested_quantity"] == 100
-    assert result["suggested_lots"] == 2
+    assert result["suggested_quantity"] == 200
+    assert result["suggested_lots"] == 4
     assert result["lot_metadata"]["valid"] is True
 
 
@@ -163,7 +164,7 @@ def test_stale_or_unverified_nse_lot_metadata_blocks_derivative_budget():
 def test_derivative_quantity_is_floored_to_whole_lots():
     today = date.today()
     result = calculate_india_budget(
-        capital=100000, risk_percent=1, cash_buffer_percent=10,
+        capital=200000, risk_percent=1, cash_buffer_percent=10,
         max_position_exposure_percent=50, entry=1000, stop=990,
         product_type="FUTURES", lot_size=75,
         lot_size_as_of=today.isoformat(),

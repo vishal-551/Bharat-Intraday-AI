@@ -85,7 +85,7 @@ def test_admin_learning_ingest_reports_provider_failure(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         admin.admin_learning_ingest(True)
     assert exc.value.status_code == 503
-    assert "feed unavailable" in exc.value.detail
+    assert "Learning ingestion failed" in exc.value.detail
     assert "do-not-leak" not in exc.value.detail
 
 

@@ -1,32 +1,25 @@
 # Bharat Intraday AI
 
-Manual-built, paper-first Indian intraday research and decision-support system.
+A manually built Indian-market **information and research assistant**. It does not connect to a broker, place orders, or manage a portfolio.
 
-## Current capabilities
-- React + Vite frontend; FastAPI backend.
-- Free Yahoo Finance market-data adapter for NIFTY 50, BANKNIFTY and selected NSE equities.
-- 5-minute historical candles, cached to reduce provider requests.
-- Explicit data labels: `FREE_YAHOO_UNVERIFIED` or `DATA_UNAVAILABLE`; no synthetic prices are presented as live market data.
-- Hindi browser voice-command prototype.
-- Public RSS market-news research with source links, publication timestamps and transparent keyword-tone labels.
-- Curated trading-book catalogue with original learning notes and publisher/source links.
-- Trading psychology reference covering common behavioural biases and AI self-check questions.
-- Official free SEBI/NISM/NSE educational-resource links.
-- Paper trade journal and risk sizing.
-- Live broker order execution is disabled.
+## Features
+- Market snapshot for NIFTY 50, BANKNIFTY and selected NSE stocks using unofficial free Yahoo Finance candles.
+- Technical observations: EMA 9/20, VWAP, RSI 14, ATR 14, 20-bar range position and descriptive alignment. No BUY/SELL output.
+- Public Google News RSS discovery with source links, publisher-feed labels, timestamps and keyword-tone caveat.
+- Optional OpenAI Responses API question-answering layer that receives market snapshot, recent RSS discovery and the curated knowledge notes as context.
+- Trading book catalogue with original study notes and publisher links; psychology bias guide; SEBI/NISM/NSE learning links.
+- Hindi/English text interface and browser speech dictation.
+- Clear source timestamps and provider limitations.
 
-## Knowledge library and copyright
-The Knowledge Library contains book metadata, links and original short learning notes; it does not reproduce copyrighted books or chapters. The psychology guide is an educational checklist, not a diagnosis or prediction engine. Public resources are linked to their original providers. Users can add their own notes or legally licensed material for private study, subject to applicable terms.\n\n## Research limitation
-The research centre discovers headlines through public Google News RSS feeds. It is not a complete Google Search crawl, does not train the model, and does not verify publisher claims. Keyword sentiment is a simple heuristic, not a predictive model. Open original links and independently verify information.
-
-## Important free-data limitation
-The Yahoo Finance interface used by yfinance is an unofficial third-party source. It may be delayed, rate-limited, incomplete, unavailable, or change without notice. It is not an exchange-authorized feed and must not be treated as executable live prices. Verify every quote with your broker. Free data is suitable for learning, research and paper testing—not unattended live trading.
-
-## Run
-Backend:
+## Start locally
+Backend (Python 3.11+ recommended):
 ```bash
 cd backend
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+copy .env.example .env
 uvicorn app.main:app --reload
 ```
 Frontend:
@@ -35,21 +28,26 @@ cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`.
+Open http://localhost:5173.
 
-## Free data configuration
-1. Copy `backend/.env.example` to `backend/.env` if you need local settings.
-2. No Dhan credentials or paid Data API subscription are required.
-3. The default watchlist maps NIFTY 50 to `^NSEI`, BANKNIFTY to `^NSEBANK`, and equities to Yahoo Finance NSE symbols.
-4. Open Admin Settings and refresh the free data. Check the candle timestamps and provider status.
+## Optional AI setup
+1. Create your own OpenAI API key in your OpenAI Platform account.
+2. Put it only in `backend/.env` as `OPENAI_API_KEY=...`; optionally set `OPENAI_MODEL=gpt-6-luna`.
+3. Restart FastAPI. OpenAI requests are sent from the backend using the Responses API.
+4. API usage is billed separately according to your OpenAI API account and model pricing. ChatGPT subscription does not include API credits by default.
+5. Never put the key in React/Vite files, GitHub, browser storage, screenshots or this chat. Do not commit `.env`.
 
-## Safety
-Paper mode is enforced. The app does not place broker orders. Do not use signals without independent price verification, backtesting and paper-forward validation. No AI can guarantee market direction or profits.
+Without a key, market, research and library screens continue to work; the AI Assistant explicitly reports that the provider is not configured and does not pretend to generate an AI answer.
 
-## Roadmap
-1. Historical candle warm-up and data-quality diagnostics.
-2. Persistent trade/settings/audit database.
-3. Source-aware SEBI/NSE/BSE/RBI/company/news research with citations and timestamps.
-4. Backtests, walk-forward validation and paper-forward performance reports.
-5. Improved Hindi/English voice assistant and admin controls.
-6. Secure broker execution only after compliance, validation and explicit per-order approval.
+## Data and research limitations
+- Yahoo Finance through yfinance is unofficial third-party data. Availability, timing, completeness and symbol coverage are not guaranteed. Not exchange-grade, not guaranteed real-time, and not suitable as an executable quote.
+- Google News RSS is discovery only. It is not a full web crawl or publisher fact-check. Open original links and verify the full article.
+- Keyword headline tone is a basic heuristic, not a validated sentiment model.
+- Technical indicators are descriptive calculations on the returned 5-minute candles. They do not predict price or guarantee outcomes.
+- Knowledge Library stores metadata and original short notes, not full copyrighted book chapters.
+
+## Safety and scope
+**Information only.** No broker credentials, broker order APIs, auto-trading, trade execution, paper order interface, position sizing or personalised BUY/SELL instructions are included. User independently verifies information and makes all decisions. Educational material is not personalised financial advice.
+
+## Deployment
+Deploy backend and frontend separately. Configure `VITE_API_URL` in the frontend build environment to the deployed backend base URL (without trailing slash). Configure CORS in `backend/app/main.py` to include the exact deployed frontend origin before production deployment. Add `backend/.env` values through the hosting provider's secret/environment-variable settings, never in source control. Use HTTPS and restrict CORS to your real frontend domain.

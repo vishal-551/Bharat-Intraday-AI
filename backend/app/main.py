@@ -481,6 +481,19 @@ def learning_status():
             "limitations": "The system archives and retrieves evidence; it does not autonomously retrain its language model."}
 
 
+@app.get("/api/research/daily-briefing")
+def daily_news_briefing(limit: int = Query(default=30, ge=1, le=50)):
+    """Return the latest persisted public-news archive and ingestion run summary."""
+    runs = recent_records("daily_learning_run", 1)
+    news = recent_records("news", limit)
+    return {
+        "latest_ingestion": runs[0]["payload"] if runs else None,
+        "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+        "items": news,
+        "items_count": len(news),
+        "status": "available" if news else "not_ingested_yet",
+        "notice": "News priority scores are heuristic review aids, not verified market impact or price forecasts. Open publisher links to verify."
+    }
 @app.get("/api/learning/insights")
 def learning_insight_report(user: dict = Depends(current_user)):
     return learning_insights(500, user_id=user["id"])

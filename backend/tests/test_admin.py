@@ -80,12 +80,13 @@ def test_admin_learning_ingest_is_protected_and_reports_summary(monkeypatch):
 
 def test_admin_learning_ingest_reports_provider_failure(monkeypatch):
     def fail():
-        raise RuntimeError("feed unavailable")
+        raise RuntimeError("feed unavailable; token=do-not-leak")
     monkeypatch.setattr(admin, "ingest_daily_news", fail)
     with pytest.raises(HTTPException) as exc:
         admin.admin_learning_ingest(True)
     assert exc.value.status_code == 503
     assert "feed unavailable" in exc.value.detail
+    assert "do-not-leak" not in exc.value.detail
 
 
 

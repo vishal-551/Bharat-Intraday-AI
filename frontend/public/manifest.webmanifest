@@ -1,0 +1,16 @@
+{
+  "id": "/Bharat-Intraday-AI/",
+  "name": "Bharat Intraday AI",
+  "short_name": "Bharat AI",
+  "description": "Indian market intelligence, technical research and risk analysis.",
+  "start_url": "/Bharat-Intraday-AI/",
+  "scope": "/Bharat-Intraday-AI/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "categories": ["finance", "productivity", "education"],
+  "icons": [
+    {"src": "/Bharat-Intraday-AI/icons/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

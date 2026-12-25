@@ -32,7 +32,7 @@ def run_backtest(df: pd.DataFrame, *, initial_capital: float = 100000.0,
     rs = gain / loss.replace(0, float("nan"))
     d["rsi14"] = 100 - (100 / (1 + rs))
     if strategy == "ema_crossover":
-        d["regime"] = (d.ema9 > d.ema20).astype(int)
+        d["regime"] = d.ema9.gt(d.ema20).map({True: 1, False: -1})
     else:
         d["regime"] = 0
         d.loc[d.rsi14 <= 30, "regime"] = 1

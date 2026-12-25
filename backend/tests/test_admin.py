@@ -8,6 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from app import admin
+from app.main import app, require_admin
 
 
 def test_admin_requires_server_side_configuration(monkeypatch):
@@ -160,3 +161,9 @@ def test_admin_market_refresh_sanitizes_provider_exception(monkeypatch):
     assert "do-not-leak" not in exc.value.detail
     assert "do-not-leak" not in str(saved)
     assert saved[0][1]["details"]["error_type"] == "RuntimeError"
+
+
+def test_public_learning_ingest_route_requires_admin_dependency():
+    route = next(route for route in app.routes if getattr(route, "path", None) == "/api/learning/ingest")
+    dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
+    assert require_admin in dependency_calls

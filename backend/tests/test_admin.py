@@ -168,3 +168,35 @@ def test_public_learning_ingest_route_requires_admin_dependency():
     route = next(route for route in app.routes if getattr(route, "path", None) == "/api/learning/ingest")
     dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
     assert require_admin in dependency_calls
+
+
+
+def test_admin_blocks_repeated_failed_attempts(monkeypatch):
+    from fastapi import Request
+    from app import admin
+    admin._failed_attempts.clear()
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    request = SimpleNamespace(client=SimpleNamespace(host="192.0.2.10"))
+    wrong = SimpleNamespace(username="operator", password="wrong")
+    for _ in range(5):
+        with pytest.raises(HTTPException) as exc:
+            admin.require_admin(wrong, request)
+        assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as blocked:
+        admin.require_admin(wrong, request)
+    assert blocked.value.status_code == 429
+    admin._failed_attempts.clear()
+
+
+def test_security_headers_disable_caching_for_private_api():
+    import asyncio
+    from app.main import add_security_headers
+    class Response:
+        headers = {}
+    async def call_next(_request):
+        return Response()
+    request = SimpleNamespace(url=SimpleNamespace(path="/api/admin/status", scheme="https"))
+    response = asyncio.run(add_security_headers(request, call_next))
+    assert response.headers["Cache-Control"] == "no-store, max-age=0"
+    assert response.headers["Strict-Transport-Security"].startswith("max-age=")

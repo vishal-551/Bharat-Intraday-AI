@@ -1,0 +1,6 @@
+{
+  "appId": "com.bharat.intradayai",
+  "appName": "Bharat Intraday AI",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

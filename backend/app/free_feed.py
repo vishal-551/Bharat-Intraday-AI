@@ -31,7 +31,7 @@ class FreeMarketFeed:
     def status(self):
         now = time.time()
         with self._lock:
-            ages = {s: round(now - self._cache_at[s], 1) for s in self._cache_at}
+            ages = {f"{s[0]}:{s[1]}": round(now - self._cache_at[s], 1) for s in self._cache_at}
         return {
             "provider": "Yahoo Finance (unofficial free source)",
             "state": "cached_data_available" if ages else "ready_no_data_yet",

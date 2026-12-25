@@ -120,6 +120,25 @@ def ingest_daily_news():
     briefing = get_briefing(None, 50)
     saved, duplicates = 0, 0
     for item in briefing.get("items", []):
+        # Explainable priority score: relevance, source category and freshness.
+        title = str(item.get("title", "")).lower()
+        categories = item.get("event_categories", []) or []
+        terms = ("rbi", "fed", "inflation", "cpi", "gdp", "budget", "sebi", "fii", "fpi", "dii", "crude", "nifty", "sensex", "earnings")
+        score = 15 + min(45, sum(5 for term in terms if term in title)) + min(24, len(categories) * 8)
+        published = item.get("published_at")
+        freshness = "unknown"
+        if published:
+            try:
+                from datetime import datetime
+                age = max(0, (datetime.now(timezone.utc) - datetime.fromisoformat(published)).total_seconds() / 3600)
+                freshness = "under_6h" if age <= 6 else "under_24h" if age <= 24 else "older"
+                score += 12 if age <= 6 else 6 if age <= 24 else 0
+            except (TypeError, ValueError):
+                pass
+        item["impact_score"] = min(100, score)
+        item["impact_level"] = "high_review_priority" if score >= 70 else "medium_review_priority" if score >= 45 else "low_review_priority"
+        item["freshness_bucket"] = freshness
+        item["impact_method"] = "Heuristic relevance ranking, not a price-direction forecast."
         result = save_record("news", item)
         saved += int(not result["duplicate"])
         duplicates += int(result["duplicate"])

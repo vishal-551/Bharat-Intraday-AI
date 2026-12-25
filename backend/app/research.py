@@ -38,6 +38,22 @@ def _sentiment(text):
     return {"label": label, "positive_terms": pos, "negative_terms": neg,
             "note": "Headline keyword heuristic only; not a validated market-sentiment model."}
 
+def _event_classification(text):
+    low = text.lower()
+    groups = {
+        "central_bank_policy": ("rbi", "reserve bank", "federal reserve", "fed rate", "monetary policy"),
+        "inflation_and_growth": ("inflation", "cpi", "wpi", "gdp", "economic growth"),
+        "government_and_budget": ("union budget", "budget", "government policy", "election"),
+        "regulatory": ("sebi", "regulation", "nse circular", "bse circular"),
+        "institutional_flows": ("fii", "fpi", "dii", "foreign institutional"),
+        "corporate_results": ("quarterly results", "earnings", "profit", "revenue", "results"),
+        "global_macro_and_commodities": ("crude oil", "brent", "china", "geopolitical", "us treasury"),
+    }
+    matched = [name for name, terms in groups.items() if any(term in low for term in terms)]
+    return {"event_categories": matched or ["general_market_news"],
+            "potential_market_relevance": "review_required" if matched else "unclassified",
+            "classification_note": "Keyword-based discovery label only; not a verified event-impact assessment."}
+
 def _fetch(url):
     req = Request(url, headers={"User-Agent": "BharatIntradayAI/0.1 public RSS reader"})
     with urlopen(req, timeout=8) as response:
@@ -65,6 +81,7 @@ def get_briefing(query: str | None = None, limit: int = 25):
                     "summary": re.sub(r"\s+", " ", summary).strip()[:500],
                     "sentiment": _sentiment(text),
                     "topics": [term for term in RISK_TERMS if term in low][:8],
+                    **_event_classification(text),
                 })
         except Exception as exc:
             errors.append({"source": source_name, "error": type(exc).__name__})

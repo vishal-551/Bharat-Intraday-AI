@@ -8,7 +8,7 @@ from .strategy import build_signal
 from .backtesting import run_backtest, run_walk_forward
 from .research import get_briefing
 from .knowledge import library, psychology
-from .free_feed import feed
+from .market_provider import feed
 from .ai_assistant import ask, knowledge_context
 import pandas as pd
 

@@ -121,3 +121,60 @@ def run_walk_forward(df: pd.DataFrame, *, train_fraction: float=0.7, initial_cap
     test_result=run_backtest(df.reset_index(drop=True),start_bar=split,**common)
     # Indicators see prior candles for warm-up, but no test position can open before split.
     return {"method":"chronological_holdout","indicator_warmup":"Uses pre-test candles only to initialize indicators; trades are restricted to the holdout window","train_fraction":train_fraction,"train_candles":len(train),"test_candles":len(df)-split,"train":train_result,"out_of_sample":test_result,"interpretation":"Chronological holdout with indicator warm-up from earlier candles. Rules and thresholds are fixed, not optimized. Test performance remains a single historical sample, not proof of future edge."}
+
+
+
+def compare_strategies(df: pd.DataFrame, *, initial_capital: float=100000.0, quantity: int=1,
+                       side: str="long_only", slippage_bps: float=5.0, fee_per_order: float=20.0):
+    """Run fixed, comparable strategies on the same candles and cost assumptions."""
+    results=[]
+    for strategy in ("ema_crossover","rsi_reversion","indicator_confluence"):
+        result=run_backtest(df,initial_capital=initial_capital,quantity=quantity,side=side,
+            slippage_bps=slippage_bps,fee_per_order=fee_per_order,strategy=strategy)
+        results.append({k:result[k] for k in ("strategy_id","net_pnl","net_return_pct","trade_count",
+            "win_rate_pct","profit_factor","expectancy_per_trade","max_drawdown_pct","buy_and_hold_return_pct")})
+    return {"comparison":results,"common_assumptions":{"initial_capital":initial_capital,"quantity":quantity,
+        "side":side,"slippage_bps_per_side":slippage_bps,"fee_per_order":fee_per_order},
+        "warning":"Same historical sample and cost assumptions; comparison is descriptive, not evidence of future performance."}
+
+
+def parameter_sensitivity(df: pd.DataFrame, *, strategy: str="indicator_confluence",
+                          initial_capital: float=100000.0, quantity: int=1, side: str="long_only",
+                          slippage_values=(0.0,5.0,10.0,20.0), fee_values=(0.0,20.0,40.0)):
+    """Grid of execution-cost assumptions; strategy rules remain fixed."""
+    rows=[]
+    for slip in slippage_values:
+        for fee in fee_values:
+            result=run_backtest(df,initial_capital=initial_capital,quantity=quantity,side=side,
+                slippage_bps=float(slip),fee_per_order=float(fee),strategy=strategy)
+            rows.append({"slippage_bps_per_side":float(slip),"fee_per_order":float(fee),
+                "net_pnl":result["net_pnl"],"net_return_pct":result["net_return_pct"],
+                "trade_count":result["trade_count"],"max_drawdown_pct":result["max_drawdown_pct"]})
+    return {"strategy_id":strategy,"scenarios":rows,
+        "warning":"Sensitivity grid varies execution costs only; it is not parameter optimization and does not model taxes or market impact."}
+
+
+def monte_carlo_trade_sequences(trade_pnls, *, initial_capital: float=100000.0,
+                                simulations: int=1000, seed: int=7):
+    """Bootstrap completed net trade P&Ls with replacement; no new trades are forecast."""
+    import random
+    if initial_capital<=0: raise ValueError("initial_capital must be positive")
+    if not 100<=simulations<=10000: raise ValueError("simulations must be between 100 and 10000")
+    pnls=[float(x) for x in trade_pnls]
+    if not pnls or len(pnls)>5000 or any(not math.isfinite(x) for x in pnls):
+        raise ValueError("Between 1 and 5000 finite completed trade P&Ls are required")
+    rng=random.Random(seed); finals=[]; drawdowns=[]
+    for _ in range(simulations):
+        equity=float(initial_capital); peak=equity; max_dd=0.0
+        for _ in range(len(pnls)):
+            equity+=rng.choice(pnls); peak=max(peak,equity)
+            if peak>0: max_dd=max(max_dd,(peak-equity)/peak*100)
+        finals.append(equity); drawdowns.append(max_dd)
+    finals.sort(); drawdowns.sort()
+    def percentile(values,p): return round(values[min(len(values)-1,int((len(values)-1)*p))],2)
+    return {"simulations":simulations,"trades_per_path":len(pnls),"seed":seed,
+        "final_equity_median":percentile(finals,.5),"final_equity_p05":percentile(finals,.05),
+        "final_equity_p95":percentile(finals,.95),"max_drawdown_median_pct":percentile(drawdowns,.5),
+        "max_drawdown_p95_pct":percentile(drawdowns,.95),
+        "method":"Bootstrap with replacement from supplied historical net trade P&Ls; trade order is randomized.",
+        "warning":"Monte Carlo scenarios resample past outcomes and are not forecasts. They cannot capture regime change, dependence, liquidity or tail events."}

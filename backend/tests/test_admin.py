@@ -340,7 +340,7 @@ def test_admin_nse_lot_status_exposes_stale_alert_without_credentials(monkeypatc
 
 def test_admin_nse_lot_refresh_is_audited_and_returns_freshness(monkeypatch):
     monkeypatch.setattr(admin, "_audit", lambda *args, **kwargs: None)
-    monkeypatch.setattr("app.nse_lot_sizes.refresh_nse_lot_report", lambda: {
+    monkeypatch.setattr(admin, "refresh_nse_lot_report", lambda: {
         "status": "success", "retrieved_at": "2026-12-25T03:00:00+00:00",
         "symbol_count": 3, "contract_lot_count": 9, "sha256": "abc",
     })
@@ -356,7 +356,7 @@ def test_admin_nse_lot_refresh_failure_does_not_leak_provider_error(monkeypatch)
     monkeypatch.setattr(admin, "_audit", lambda *args, **kwargs: None)
     def fail():
         raise RuntimeError("secret-token=do-not-leak")
-    monkeypatch.setattr("app.nse_lot_sizes.refresh_nse_lot_report", fail)
+    monkeypatch.setattr(admin, "refresh_nse_lot_report", fail)
     with pytest.raises(HTTPException) as exc:
         admin.admin_refresh_nse_lot_report(True)
     assert exc.value.status_code == 503

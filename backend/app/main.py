@@ -1,4 +1,5 @@
 from datetime import datetime
+import os
 from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,7 +12,8 @@ from .ai_assistant import ask, knowledge_context
 import pandas as pd
 
 app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian market information and research assistant. No trade execution.")
-app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=False,allow_methods=["*"],allow_headers=["*"])
+allowed_origins=[x.strip() for x in os.getenv("CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware,allow_origins=allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Content-Type"])
 class Question(BaseModel):
     question:str=Field(min_length=2,max_length=2000)
 @app.get("/api/health")
@@ -59,14 +61,7 @@ def assistant_status():
     return {"provider":"OpenAI Responses API" if os.getenv("OPENAI_API_KEY","").strip() else "not_configured","model":os.getenv("OPENAI_MODEL","gpt-6-luna"),"api_key_present":bool(os.getenv("OPENAI_API_KEY","").strip())}
 @app.post("/api/assistant/ask")
 def assistant_ask(payload:Question):
-    context={"market":market(),"recent_news":get_briefing(None,12),"knowledge":knowledge_context(),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]}
+    news=get_briefing(None,12)
+    context={"market":market(),"recent_news":news,"knowledge":knowledge_context(),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
     try: return ask(payload.question,context)
     except RuntimeError as exc: raise HTTPException(502,str(exc))
-@app.get("/api/dhan/status")
-def legacy_status(): return market_data_status()
-@app.post("/api/dhan/connect")
-def legacy_connect(): return refresh_market_data()
-@app.post("/api/dhan/disconnect")
-def legacy_disconnect(): return {"state":"not_applicable","note":"No broker connection is used by this information-only app."}
-@app.get("/api/dhan/ticks")
-def legacy_ticks(): return {"ticks":market()["indices"],"data_status":market()["data_status"]}

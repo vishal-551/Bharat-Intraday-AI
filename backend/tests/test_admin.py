@@ -65,3 +65,24 @@ def test_admin_market_refresh_returns_provider_snapshot(monkeypatch):
     assert result["product_mode"] == "INFORMATION_ONLY"
     assert result["market"][0]["symbol"] == "NIFTY 50"
     assert result["status"]["active_provider"] == "yahoo_free"
+
+
+
+def test_admin_learning_ingest_is_protected_and_reports_summary(monkeypatch):
+    expected = {"run_at": "2026-12-25T10:00:00+00:00", "items_seen": 3,
+                "new_items": 2, "duplicates": 1, "source_errors": []}
+    monkeypatch.setattr(admin, "ingest_daily_news", lambda: expected)
+    result = admin.admin_learning_ingest(True)
+    assert result["status"] == "completed"
+    assert result["result"]["new_items"] == 2
+    assert result["product_mode"] == "INFORMATION_ONLY"
+
+
+def test_admin_learning_ingest_reports_provider_failure(monkeypatch):
+    def fail():
+        raise RuntimeError("feed unavailable")
+    monkeypatch.setattr(admin, "ingest_daily_news", fail)
+    with pytest.raises(HTTPException) as exc:
+        admin.admin_learning_ingest(True)
+    assert exc.value.status_code == 503
+    assert "feed unavailable" in exc.value.detail

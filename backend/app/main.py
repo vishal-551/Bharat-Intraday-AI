@@ -102,6 +102,44 @@ def historical_backtest(symbol: str,
         "historical_candles": len(bars), "warning": "Research simulation only; no forecast or trade execution.",
         **result}
 
+@app.get("/api/agent/briefing")
+def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):
+    """One-run research packet combining market, technical, news and journal context."""
+    snapshot = market()
+    technical = []
+    for item in snapshot.get("indices", []):
+        symbol = item.get("symbol")
+        if not symbol:
+            continue
+        try:
+            bars = feed.history(symbol, timeframe)
+            if len(bars) >= 25:
+                technical.append(build_signal(symbol, pd.DataFrame(bars), timeframe))
+            else:
+                technical.append({"symbol": symbol, "status": "insufficient_candles"})
+        except (RuntimeError, ValueError) as exc:
+            technical.append({"symbol": symbol, "status": "unavailable", "reason": str(exc)[:120]})
+    news = get_briefing(None, 30)
+    events = [x for x in news.get("items", []) if x.get("potential_market_relevance") == "review_required"]
+    return {
+        "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+        "mode": "INFORMATION_ONLY",
+        "market_snapshot": snapshot,
+        "technical_observations": technical,
+        "event_watch": events[:15],
+        "news_methodology": news.get("methodology"),
+        "journal_insights": learning_insights(200),
+        "memory_status": storage_status(),
+        "agent_checklist": [
+            "Verify provider timestamps and prices against an authoritative source.",
+            "Open original publisher links and confirm event dates and facts.",
+            "Compare higher and lower timeframe observations; disagreement is uncertainty, not a signal.",
+            "Record a thesis, invalidation evidence and later outcome review.",
+            "Apply independently defined risk limits; the agent does not execute trades."
+        ],
+        "limitations": "This is a research packet, not a forecast or personalised trading recommendation. Free market data and headline categorisation are unverified."
+    }
+
 @app.get("/api/research/briefing")
 def research_briefing(q:str|None=None,limit:int=25): return get_briefing(q,limit)
 @app.get("/api/knowledge/library")

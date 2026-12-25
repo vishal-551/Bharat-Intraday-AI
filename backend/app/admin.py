@@ -205,3 +205,35 @@ def admin_agent_health(_: bool = Depends(require_admin)):
             "No broker connection or trade execution is available.",
         ],
     }
+
+
+
+@router.get("/nse-lot-sizes")
+def admin_nse_lot_status(_: bool = Depends(require_admin)):
+    """Show only the operational freshness state of the official NSE lot report."""
+    from .nse_lot_sizes import nse_lot_report_status
+    result = nse_lot_report_status()
+    if result["stale_alert"]:
+        _audit("nse_lot_report_stale_alert", "warning", {
+            "retrieved_at": result.get("retrieved_at"),
+            "age_seconds": result.get("age_seconds"),
+        })
+    return result
+
+
+@router.post("/nse-lot-sizes/refresh")
+def admin_refresh_nse_lot_report(_: bool = Depends(require_admin)):
+    """Manually refresh and durably archive the official NSE permitted-lot CSV."""
+    from .nse_lot_sizes import refresh_nse_lot_report, nse_lot_report_status
+    try:
+        result = refresh_nse_lot_report()
+    except Exception as exc:
+        _audit("nse_lot_report_refresh", "failed", {"error_type": type(exc).__name__})
+        raise HTTPException(status_code=503, detail="NSE lot report refresh failed. Derivative sizing remains blocked until a fresh report is available.")
+    _audit("nse_lot_report_refresh", "success", {
+        "retrieved_at": result.get("retrieved_at"),
+        "symbol_count": result.get("symbol_count"),
+        "contract_lot_count": result.get("contract_lot_count"),
+        "sha256": result.get("sha256"),
+    })
+    return {"refresh": result, "report_status": nse_lot_report_status()}

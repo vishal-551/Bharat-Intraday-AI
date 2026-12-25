@@ -9,10 +9,14 @@ Manual-built, paper-first Indian intraday research and decision-support system.
 - Explicit data labels: `FREE_YAHOO_UNVERIFIED` or `DATA_UNAVAILABLE`; no synthetic prices are presented as live market data.
 - Hindi browser voice-command prototype.
 - Public RSS market-news research with source links, publication timestamps and transparent keyword-tone labels.
+- Curated trading-book catalogue with original learning notes and publisher/source links.
+- Trading psychology reference covering common behavioural biases and AI self-check questions.
+- Official free SEBI/NISM/NSE educational-resource links.
 - Paper trade journal and risk sizing.
 - Live broker order execution is disabled.
 
-## Research limitation
+## Knowledge library and copyright
+The Knowledge Library contains book metadata, links and original short learning notes; it does not reproduce copyrighted books or chapters. The psychology guide is an educational checklist, not a diagnosis or prediction engine. Public resources are linked to their original providers. Users can add their own notes or legally licensed material for private study, subject to applicable terms.\n\n## Research limitation
 The research centre discovers headlines through public Google News RSS feeds. It is not a complete Google Search crawl, does not train the model, and does not verify publisher claims. Keyword sentiment is a simple heuristic, not a predictive model. Open original links and independently verify information.
 
 ## Important free-data limitation

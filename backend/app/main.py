@@ -17,7 +17,7 @@ from .admin import router as admin_router
 app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian market information and research assistant. No trade execution.")
 app.include_router(admin_router)
 allowed_origins=[x.strip() for x in os.getenv("CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware,allow_origins=allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware,allow_origins=allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Content-Type","Authorization"])
 class Question(BaseModel):
     question:str=Field(min_length=2,max_length=2000)
 @app.get("/api/health")

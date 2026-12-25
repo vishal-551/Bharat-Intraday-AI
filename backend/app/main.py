@@ -62,11 +62,11 @@ def assistant_status():
 @app.post("/api/assistant/ask")
 def assistant_ask(payload:Question):
     news=get_briefing(None,12)
-    context={"market":market(),"recent_news":news,"knowledge":knowledge_context(),"long_term_memory":recent_records(limit=30),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
+    context={"market":market(),"recent_news":news,"knowledge":knowledge_context(),"long_term_memory":recent_records(limit=30),"journal_insights":learning_insights(200),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
     try: return ask(payload.question,context)
     except RuntimeError as exc: raise HTTPException(502,str(exc))
 
-from .learning_memory import save_record, recent_records, ingest_daily_news
+from .learning_memory import save_record, recent_records, ingest_daily_news, learning_insights
 
 class JournalEntry(BaseModel):
     category: str = Field(default="analysis", min_length=2, max_length=40)
@@ -101,3 +101,8 @@ def learning_status():
             "daily_news_ingestion": "scheduled by Render Cron when deployed",
             "learning_scope": ["source-linked news archive", "user journal notes", "later outcome reviews"],
             "limitations": "The system archives and retrieves evidence; it does not autonomously retrain its language model."}
+
+
+@app.get("/api/learning/insights")
+def learning_insight_report():
+    return learning_insights(500)

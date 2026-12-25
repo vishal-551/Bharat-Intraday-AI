@@ -32,13 +32,30 @@ class FreeMarketFeed:
         now = time.time()
         with self._lock:
             ages = {f"{s[0]}:{s[1]}": round(now - self._cache_at[s], 1) for s in self._cache_at}
+        latest = []
+        with self._lock:
+            for (symbol, interval), bars in self._cache.items():
+                if bars:
+                    latest.append({"symbol": symbol, "timeframe": interval, "timestamp": bars[-1].get("time")})
+        latest.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+        latest_timestamp = latest[0]["timestamp"] if latest else None
+        latest_age = None
+        if latest_timestamp:
+            try:
+                latest_age = max(0, round((datetime.now(IST) - datetime.fromisoformat(latest_timestamp)).total_seconds()))
+            except (TypeError, ValueError):
+                pass
         return {
             "provider": "Yahoo Finance (unofficial free source)",
             "state": "cached_data_available" if ages else "ready_no_data_yet",
             "configured": True,
             "connected": bool(ages),
-            "fresh": any(age <= 180 for age in ages.values()),
+            "fresh": latest_age is not None and latest_age <= 900,
+            "latest_candle_at": latest_timestamp,
+            "latest_candle_age_seconds": latest_age,
+            "latest_cached_series": latest[:10],
             "cache_age_seconds": ages,
+            "staleness_note": "Freshness uses latest candle timestamp; market-closed periods naturally have older candles.",
             "symbols": list(SYMBOLS),
             "last_error": self.last_error,
             "data_quality": "May be delayed, rate-limited or unavailable; not exchange-grade",

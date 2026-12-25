@@ -182,7 +182,7 @@ def admin_refresh_nse_lot_sizes(_: bool = Depends(require_admin)):
     })
     if result.get("status") != "refreshed":
         raise HTTPException(status_code=503, detail=result.get("message", "NSE lot report refresh failed"))
-    return result
+    return {"report_status": get_latest_nse_lot_status(), "refresh": result.get("snapshot", {})}
 
 
 @router.get("/activity")

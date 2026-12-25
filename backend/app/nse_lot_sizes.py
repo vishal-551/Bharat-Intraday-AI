@@ -161,7 +161,7 @@ def _download_nse_report() -> tuple[str, str, str]:
         legacy = _request(NSE_LEGACY_INFORMATION_URL).decode("utf-8", errors="replace")
         report_url = discover_nse_lot_report_url(legacy, NSE_LEGACY_INFORMATION_URL)
     raw = _request(report_url, "text/csv,application/gzip,application/octet-stream,*/*")
-    if raw[:2] == b"\\x1f\\x8b":
+    if raw[:2] == b"\x1f\x8b":
         raw = bytes(gzip.decompress(raw))
     if raw[:2] == b"PK":
         raise RuntimeError("NSE lot report returned an unsupported ZIP archive")

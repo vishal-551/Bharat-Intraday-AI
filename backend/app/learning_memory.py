@@ -142,11 +142,24 @@ def ingest_daily_news():
         result = save_record("news", item)
         saved += int(not result["duplicate"])
         duplicates += int(result["duplicate"])
-    summary = {"run_at": _now(), "items_seen": len(briefing.get("items", [])),
+    from .ai_assistant import analyse_market_news
+    news_items = briefing.get("items", [])
+    try:
+        intelligence = analyse_market_news(news_items)
+    except RuntimeError as exc:
+        intelligence = {"mode": "unavailable", "status": "analysis_failed",
+                        "summary": "AI analysis could not complete. Check backend logs and provider configuration.",
+                        "event_assessments": [], "error_type": type(exc).__name__}
+    ai_record = {"run_at": _now(), "source_type": briefing.get("source_type"),
+                 "items_analysed": len(news_items), "intelligence": intelligence}
+    ai_saved = save_record("daily_ai_briefing", ai_record)
+    summary = {"run_at": _now(), "items_seen": len(news_items),
                "new_items": saved, "duplicates": duplicates,
+               "ai_status": intelligence.get("status", "unknown"),
+               "ai_mode": intelligence.get("mode", "unknown"),
                "source_errors": briefing.get("source_errors", [])}
     save_record("daily_learning_run", summary)
-    return summary
+    return {**summary, "ai_briefing_stored": ai_saved.get("stored", False)}
 
 def learning_insights(limit: int = 500, user_id: str | None = None):
     """Summarise only explicitly journalled observations; never infer a diagnosis."""

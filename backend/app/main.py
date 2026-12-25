@@ -381,6 +381,23 @@ class IndiaBudgetRequest(BaseModel):
     max_daily_loss_percent: float = Field(default=2.0, gt=0, le=20)
 
 
+@app.get("/api/risk/india/nse-lots/status")
+def india_nse_lot_status():
+    """Safe operational status and stale-data alert; no backend secrets are returned."""
+    from .nse_lot_sizes import nse_lot_report_status
+    return nse_lot_report_status()
+
+
+@app.post("/api/admin/nse-lots/refresh", dependencies=[Depends(require_admin)])
+def admin_refresh_india_nse_lots():
+    """Admin-only manual refresh of the official NSE permitted-lot report."""
+    from .nse_lot_sizes import refresh_nse_lot_report
+    try:
+        return refresh_nse_lot_report()
+    except Exception as exc:
+        raise HTTPException(502, "NSE permitted-lot refresh failed; the last verified snapshot, if any, remains available only while fresh.") from exc
+
+
 @app.post("/api/risk/india/budget")
 def india_budget_manager(payload: IndiaBudgetRequest):
     """Build INR position budget, resolve live NSE lots for F&O, then run Risk Guardian."""

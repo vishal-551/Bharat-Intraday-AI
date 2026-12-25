@@ -65,3 +65,39 @@ def assistant_ask(payload:Question):
     context={"market":market(),"recent_news":news,"knowledge":knowledge_context(),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
     try: return ask(payload.question,context)
     except RuntimeError as exc: raise HTTPException(502,str(exc))
+
+from .learning_memory import save_record, recent_records, ingest_daily_news
+
+class JournalEntry(BaseModel):
+    category: str = Field(default="analysis", min_length=2, max_length=40)
+    symbol: str | None = Field(default=None, max_length=40)
+    timeframe: str | None = Field(default=None, max_length=10)
+    thesis: str = Field(min_length=3, max_length=4000)
+    evidence: str | None = Field(default=None, max_length=4000)
+    outcome_review: str | None = Field(default=None, max_length=4000)
+    emotion_tags: list[str] = Field(default_factory=list, max_length=20)
+
+@app.post("/api/learning/journal")
+def add_learning_journal(entry: JournalEntry):
+    """Save user-submitted research notes and later outcome reviews; no trade execution."""
+    result = save_record("journal", entry.model_dump())
+    return {"status": "saved", **result}
+
+@app.get("/api/learning/memory")
+def learning_memory(kind: str | None = None, limit: int = Query(default=50, ge=1, le=200)):
+    return {"storage": "mongodb_atlas" if os.getenv("MONGODB_URI") else "sqlite_local",
+            "records": recent_records(kind, limit),
+            "notice": "SQLite on ephemeral hosting is not durable. Configure MongoDB Atlas for persistent hosted memory."}
+
+@app.post("/api/learning/ingest")
+def learning_ingest():
+    """Manual ingestion endpoint; scheduled ingestion runs via Render Cron."""
+    return ingest_daily_news()
+
+@app.get("/api/learning/status")
+def learning_status():
+    return {"persistent_store_configured": bool(os.getenv("MONGODB_URI")),
+            "storage": "mongodb_atlas" if os.getenv("MONGODB_URI") else "sqlite_local",
+            "daily_news_ingestion": "scheduled by Render Cron when deployed",
+            "learning_scope": ["source-linked news archive", "user journal notes", "later outcome reviews"],
+            "limitations": "The system archives and retrieves evidence; it does not autonomously retrain its language model."}

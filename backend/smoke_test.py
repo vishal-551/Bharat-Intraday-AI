@@ -52,6 +52,8 @@ def main() -> int:
         ("X-Content-Type-Options", "nosniff"),
         ("X-Frame-Options", "DENY"),
         ("Referrer-Policy", "strict-origin-when-cross-origin"),
+        ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+        ("Cross-Origin-Resource-Policy", "cross-origin"),
     ):
         actual = next((v for k, v in headers.items() if k.lower() == name.lower()), None)
         ok = actual == expected

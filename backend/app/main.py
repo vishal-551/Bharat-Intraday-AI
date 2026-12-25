@@ -1,7 +1,7 @@
 from datetime import datetime
 import os
 from zoneinfo import ZoneInfo
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
@@ -12,7 +12,7 @@ from .market_provider import feed
 from .ai_assistant import ask, knowledge_context
 import pandas as pd
 
-from .admin import router as admin_router
+from .admin import router as admin_router, require_admin
 
 app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian market information and research assistant. No trade execution.")
 app.include_router(admin_router)
@@ -239,7 +239,7 @@ def learning_memory(kind: str | None = None, limit: int = Query(default=50, ge=1
             "records": recent_records(kind, limit),
             "notice": "SQLite on ephemeral hosting is not durable. Configure MongoDB Atlas for persistent hosted memory."}
 
-@app.post("/api/learning/ingest")
+@app.post("/api/learning/ingest", dependencies=[Depends(require_admin)])
 def learning_ingest():
     """Manual ingestion endpoint; scheduled ingestion runs via Render Cron."""
     return ingest_daily_news()

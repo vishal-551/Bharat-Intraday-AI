@@ -8,8 +8,12 @@ Manual-built, paper-first Indian intraday research and decision-support system.
 - 5-minute historical candles, cached to reduce provider requests.
 - Explicit data labels: `FREE_YAHOO_UNVERIFIED` or `DATA_UNAVAILABLE`; no synthetic prices are presented as live market data.
 - Hindi browser voice-command prototype.
+- Public RSS market-news research with source links, publication timestamps and transparent keyword-tone labels.
 - Paper trade journal and risk sizing.
 - Live broker order execution is disabled.
+
+## Research limitation
+The research centre discovers headlines through public Google News RSS feeds. It is not a complete Google Search crawl, does not train the model, and does not verify publisher claims. Keyword sentiment is a simple heuristic, not a predictive model. Open original links and independently verify information.
 
 ## Important free-data limitation
 The Yahoo Finance interface used by yfinance is an unofficial third-party source. It may be delayed, rate-limited, incomplete, unavailable, or change without notice. It is not an exchange-authorized feed and must not be treated as executable live prices. Verify every quote with your broker. Free data is suitable for learning, research and paper testing—not unattended live trading.

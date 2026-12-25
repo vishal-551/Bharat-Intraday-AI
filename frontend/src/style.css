@@ -93,3 +93,15 @@ footer{border-color:rgba(57,231,255,.16)}
 .daily-event a,.daily-source a{overflow-wrap:anywhere}
 .impact-score{flex:0 0 auto;color:#54ffb4;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.daily-admin{padding:13px}.daily-head>button{width:100%}.daily-event>div{align-items:flex-start}}
+
+
+/* Mobile installable app controls */
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.install-app-btn{border:1px solid rgba(32,214,194,.55)!important;background:linear-gradient(135deg,rgba(32,214,194,.18),rgba(185,255,102,.10))!important;color:#b9ffdf!important;font-weight:700}
+.installed-label{font-size:12px;color:#b9ff66;padding:10px 12px;border:1px solid rgba(185,255,102,.25);border-radius:10px}
+@media(max-width:700px){
+  main>header{align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .header-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .header-actions button{width:100%;min-height:42px;font-size:12px}
+  .header-actions .installed-label{grid-column:1/-1;text-align:center}
+}

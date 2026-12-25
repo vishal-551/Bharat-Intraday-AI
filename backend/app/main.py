@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
 from .risk import position_size, aggregate_portfolio_risk
-from .backtesting import run_backtest, run_walk_forward
+from .backtesting import run_backtest, run_walk_forward, compare_strategies, parameter_sensitivity, monte_carlo_trade_sequences
 from .research import get_briefing
 from .knowledge import library, psychology
 from .market_provider import feed
@@ -143,6 +143,64 @@ def walk_forward_backtest(symbol: str,
         raise HTTPException(503, str(exc))
     return {"symbol": key, "timeframe": timeframe, "data_status": "FREE_YAHOO_UNVERIFIED",
             "historical_candles": len(bars), **result}
+
+@app.get("/api/backtest/{symbol}/compare")
+def compare_backtest_strategies(symbol: str,
+    timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"),
+    side: str = Query(default="long_only", pattern="^(long_only|long_short)$"),
+    initial_capital: float = Query(default=100000, gt=0, le=100000000),
+    quantity: int = Query(default=1, ge=1, le=100000),
+    slippage_bps: float = Query(default=5, ge=0, le=500),
+    fee_per_order: float = Query(default=20, ge=0, le=100000)):
+    key=symbol.upper()
+    if key not in feed.status()["symbols"]: raise HTTPException(404,"Symbol not in watchlist")
+    try:
+        bars=feed.history(key,timeframe)
+        return {"symbol":key,"timeframe":timeframe,"historical_candles":len(bars),
+            **compare_strategies(pd.DataFrame(bars),initial_capital=initial_capital,quantity=quantity,
+                side=side,slippage_bps=slippage_bps,fee_per_order=fee_per_order)}
+    except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
+
+
+@app.get("/api/backtest/{symbol}/sensitivity")
+def backtest_sensitivity(symbol: str,
+    timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"),
+    strategy: str = Query(default="indicator_confluence", pattern="^(ema_crossover|rsi_reversion|indicator_confluence)$"),
+    initial_capital: float = Query(default=100000, gt=0, le=100000000),
+    quantity: int = Query(default=1, ge=1, le=100000),
+    side: str = Query(default="long_only", pattern="^(long_only|long_short)$")):
+    key=symbol.upper()
+    if key not in feed.status()["symbols"]: raise HTTPException(404,"Symbol not in watchlist")
+    try:
+        bars=feed.history(key,timeframe)
+        return {"symbol":key,"timeframe":timeframe,"historical_candles":len(bars),
+            **parameter_sensitivity(pd.DataFrame(bars),strategy=strategy,initial_capital=initial_capital,
+                quantity=quantity,side=side)}
+    except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
+
+
+@app.get("/api/backtest/{symbol}/monte-carlo")
+def backtest_monte_carlo(symbol: str,
+    timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"),
+    strategy: str = Query(default="indicator_confluence", pattern="^(ema_crossover|rsi_reversion|indicator_confluence)$"),
+    initial_capital: float = Query(default=100000, gt=0, le=100000000),
+    quantity: int = Query(default=1, ge=1, le=100000),
+    side: str = Query(default="long_only", pattern="^(long_only|long_short)$"),
+    slippage_bps: float = Query(default=5, ge=0, le=500),
+    fee_per_order: float = Query(default=20, ge=0, le=100000),
+    simulations: int = Query(default=1000, ge=100, le=10000)):
+    key=symbol.upper()
+    if key not in feed.status()["symbols"]: raise HTTPException(404,"Symbol not in watchlist")
+    try:
+        bars=feed.history(key,timeframe)
+        baseline=run_backtest(pd.DataFrame(bars),strategy=strategy,initial_capital=initial_capital,
+            quantity=quantity,side=side,slippage_bps=slippage_bps,fee_per_order=fee_per_order)
+        if not baseline["trades"]: raise ValueError("No completed simulated trades available for Monte Carlo resampling")
+        return {"symbol":key,"timeframe":timeframe,"strategy_id":strategy,
+            **monte_carlo_trade_sequences([t["net_pnl"] for t in baseline["trades"]],
+                initial_capital=initial_capital,simulations=simulations)}
+    except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
+
 
 @app.get("/api/risk/position-size")
 def risk_position_size(

@@ -1,0 +1,117 @@
+"""Free, unofficial Yahoo Finance market-data adapter.
+
+Yahoo Finance availability, latency and coverage are not guaranteed. Never treat
+this feed as exchange-grade or as proof of executable prices.
+"""
+from __future__ import annotations
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from threading import Lock
+import time
+import pandas as pd
+import yfinance as yf
+
+IST = ZoneInfo("Asia/Kolkata")
+SYMBOLS = {
+    "NIFTY 50": "^NSEI",
+    "BANKNIFTY": "^NSEBANK",
+    "RELIANCE": "RELIANCE.NS",
+    "HDFCBANK": "HDFCBANK.NS",
+    "ICICIBANK": "ICICIBANK.NS",
+}
+CACHE_SECONDS = 15
+
+class FreeMarketFeed:
+    def __init__(self):
+        self._cache = {}
+        self._cache_at = {}
+        self._lock = Lock()
+        self.last_error = None
+
+    def status(self):
+        now = time.time()
+        with self._lock:
+            ages = {s: round(now - self._cache_at[s], 1) for s in self._cache_at}
+        return {
+            "provider": "Yahoo Finance (unofficial free source)",
+            "state": "cached_data_available" if ages else "ready_no_data_yet",
+            "configured": True,
+            "connected": bool(ages),
+            "fresh": any(age <= 180 for age in ages.values()),
+            "cache_age_seconds": ages,
+            "symbols": list(SYMBOLS),
+            "last_error": self.last_error,
+            "data_quality": "May be delayed, rate-limited or unavailable; not exchange-grade",
+            "execution_mode": "PAPER_ONLY",
+        }
+
+    def history(self, symbol: str, interval: str = "5m"):
+        key = symbol.upper()
+        if key not in SYMBOLS:
+            raise ValueError("Unsupported symbol")
+        cache_key = (key, interval)
+        now = time.time()
+        with self._lock:
+            cached = self._cache.get(cache_key)
+            cached_at = self._cache_at.get(cache_key, 0)
+            if cached is not None and now - cached_at < CACHE_SECONDS:
+                return cached.copy()
+        ticker = SYMBOLS[key]
+        try:
+            frame = yf.Ticker(ticker).history(
+                period="5d", interval=interval, auto_adjust=False,
+                prepost=False, actions=False
+            )
+            if frame is None or frame.empty:
+                raise RuntimeError("Provider returned no candles")
+            frame = frame.rename(columns={
+                "Open": "open", "High": "high", "Low": "low",
+                "Close": "close", "Volume": "volume"
+            })
+            frame = frame[["open", "high", "low", "close", "volume"]].dropna()
+            if frame.index.tz is None:
+                frame.index = frame.index.tz_localize("UTC")
+            frame.index = frame.index.tz_convert(IST)
+            records = [{
+                "time": idx.isoformat(),
+                "open": float(row.open), "high": float(row.high),
+                "low": float(row.low), "close": float(row.close),
+                "volume": int(row.volume) if pd.notna(row.volume) else 0
+            } for idx, row in frame.iterrows()]
+            if not records:
+                raise RuntimeError("Provider returned no usable candles")
+            with self._lock:
+                self._cache[cache_key] = records
+                self._cache_at[cache_key] = time.time()
+                self.last_error = None
+            return records
+        except Exception as exc:
+            self.last_error = type(exc).__name__ + ": " + str(exc)[:180]
+            with self._lock:
+                old = self._cache.get(cache_key)
+            if old:
+                return old.copy()
+            raise RuntimeError("Free market-data provider unavailable: " + self.last_error) from exc
+
+    def snapshot(self):
+        rows = []
+        for symbol in SYMBOLS:
+            try:
+                bars = self.history(symbol, "5m")
+                last = bars[-1]
+                previous = bars[-2]["close"] if len(bars) > 1 else last["open"]
+                change = ((last["close"] / previous) - 1) * 100 if previous else 0
+                rows.append({
+                    "symbol": symbol, "price": round(last["close"], 2),
+                    "change_pct": round(change, 2),
+                    "status": "FREE_YAHOO_UNVERIFIED",
+                    "tick_time": last["time"]
+                })
+            except RuntimeError:
+                rows.append({
+                    "symbol": symbol, "price": None, "change_pct": None,
+                    "status": "DATA_UNAVAILABLE", "tick_time": None
+                })
+        return rows
+
+feed = FreeMarketFeed()

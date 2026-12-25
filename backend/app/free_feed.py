@@ -25,6 +25,7 @@ class FreeMarketFeed:
     def __init__(self):
         self._cache = {}
         self._cache_at = {}
+        self._fallback_active = set()
         self._lock = Lock()
         self.last_error = None
 
@@ -51,6 +52,11 @@ class FreeMarketFeed:
         latest_timestamp = latest[0]["timestamp"] if latest else None
         latest_age = latest[0].get("age_seconds") if latest else None
         stale_series = [item for item in latest if item["freshness"] == "stale"]
+        with self._lock:
+            fallback_series = [
+                {"symbol": symbol, "timeframe": interval}
+                for symbol, interval in sorted(self._fallback_active)
+            ]
         return {
             "provider": "Yahoo Finance (unofficial free source)",
             "state": "cached_data_available" if ages else "ready_no_data_yet",
@@ -62,6 +68,8 @@ class FreeMarketFeed:
             "latest_cached_series": latest[:10],
             "stale_cached_series": stale_series[:10],
             "stale_series_count": len(stale_series),
+            "cache_fallback_active": bool(fallback_series),
+            "fallback_cached_series": fallback_series,
             "cache_age_seconds": ages,
             "staleness_note": "Freshness uses latest candle timestamp; market-closed periods naturally have older candles.",
             "symbols": list(SYMBOLS),
@@ -109,12 +117,15 @@ class FreeMarketFeed:
             with self._lock:
                 self._cache[cache_key] = records
                 self._cache_at[cache_key] = time.time()
+                self._fallback_active.discard(cache_key)
                 self.last_error = None
             return records
         except Exception as exc:
             self.last_error = type(exc).__name__ + ": " + str(exc)[:180]
             with self._lock:
                 old = self._cache.get(cache_key)
+                if old:
+                    self._fallback_active.add(cache_key)
             if old:
                 return old.copy()
             raise RuntimeError("Free market-data provider unavailable: " + self.last_error) from exc

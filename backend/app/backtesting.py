@@ -49,13 +49,15 @@ def run_backtest(df: pd.DataFrame, *, initial_capital: float = 100000.0,
                     "quantity": quantity, "gross_pnl": round(gross, 2),
                     "costs": round(entry_cost + exit_cost, 2), "net_pnl": round(net, 2),
                     "return_pct_on_entry_notional": round(net/(entry*quantity)*100, 4)})
-                curve.append({"bar": i+1, "equity": round(equity, 2)})
                 position, entry, entry_bar, entry_cost = 0, None, None, 0.0
             if desired:
                 entry = px * (1 + slip if desired == 1 else 1 - slip)
                 entry_bar = i+1
                 entry_cost = fee_per_order
                 position = desired
+        mark = float(d.close.iloc[i+1])
+        unrealised = ((mark-entry) * quantity * position - entry_cost) if position else 0.0
+        curve.append({"bar": i+1, "equity": round(equity + unrealised, 2)})
     # Close any remaining position at the final available candle close.
     if position:
         px = float(d.close.iloc[-1])
@@ -69,7 +71,7 @@ def run_backtest(df: pd.DataFrame, *, initial_capital: float = 100000.0,
             "quantity": quantity, "gross_pnl": round(gross, 2),
             "costs": round(entry_cost + fee_per_order, 2), "net_pnl": round(net, 2),
             "return_pct_on_entry_notional": round(net/(entry*quantity)*100, 4)})
-        curve.append({"bar": len(d)-1, "equity": round(equity, 2)})
+        curve[-1] = {"bar": len(d)-1, "equity": round(equity, 2)}
     pnls = [t["net_pnl"] for t in trades]
     wins = [p for p in pnls if p > 0]
     losses = [p for p in pnls if p < 0]
@@ -91,5 +93,5 @@ def run_backtest(df: pd.DataFrame, *, initial_capital: float = 100000.0,
         "assumptions": {"quantity": quantity, "slippage_bps_per_side": slippage_bps,
                         "fee_per_order": fee_per_order, "taxes_and_exchange_charges": "not modelled; configure fee_per_order as a conservative all-in estimate"},
         "equity_curve": curve, "trades": trades,
-        "limitations": "Historical simulation only. No dividends, taxes, margin, market impact, partial fills or survivorship adjustment. EMA crossover is a baseline, not a validated edge. Free Yahoo candles may be incomplete or adjusted. Validate out of sample before drawing conclusions."
+        "limitations": "Historical simulation only. Drawdown uses a bar-by-bar marked-to-market equity curve. No dividends, taxes, margin, market impact, partial fills or survivorship adjustment. EMA crossover is a baseline, not a validated edge. Free Yahoo candles may be incomplete or adjusted. Validate out of sample before drawing conclusions."
     }

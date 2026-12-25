@@ -18,6 +18,18 @@ app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian marke
 app.include_router(admin_router)
 allowed_origins=[x.strip() for x in os.getenv("CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=allowed_origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Content-Type","Authorization"])
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    """Apply baseline browser security headers to API responses."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+    return response
+
 class Question(BaseModel):
     question:str=Field(min_length=2,max_length=2000)
 @app.get("/api/health")

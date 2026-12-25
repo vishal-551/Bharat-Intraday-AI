@@ -111,14 +111,15 @@ def admin_agent_health(_: bool = Depends(require_admin)):
     checks = {
         "backend": {"ok": True, "state": "responding"},
         "market_data": {
-            "ok": bool(market.get("connected")),
-            "state": market.get("state", "unknown"),
+            "ok": bool(market.get("connected")) and bool(market.get("fresh")),
+            "state": ("stale_data" if market.get("connected") and not market.get("fresh") else market.get("state", "unknown")),
             "provider": market.get("active_provider", "unknown"),
             "fresh": bool(market.get("fresh")),
         },
         "ai_configuration": {
-            "ok": ai_key_present,
-            "state": "key_configured" if ai_key_present else "not_configured",
+            "ok": False,
+            "state": "configured_unverified" if ai_key_present else "not_configured",
+            "key_present": ai_key_present,
             "connection_verified": False,
         },
         "persistent_memory": {

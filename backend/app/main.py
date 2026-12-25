@@ -416,25 +416,28 @@ def assistant_status():
             "api_key_present": configured, "connection_verified": False,
             "configuration_note": "Key presence is not proof of API connectivity; use an assistant request to verify."}
 
-@app.get("/api/system/readiness")
+@app.get("/api/system/readiness", dependencies=[Depends(require_admin)])
 def system_readiness():
-    """Dependency readiness without exposing secret values."""
-    ai = assistant_status()
+    """Return an admin-only, user-friendly readiness summary without raw configuration details."""
+    ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     memory = storage_status()
     market_status = feed.status()
     checks = {
-        "backend": {"ok": True, "detail": "API process is responding"},
-        "account_session_secret": {"ok": len(os.getenv("APP_SESSION_SECRET", "")) >= 32,
-            "detail": "Signed user sessions require APP_SESSION_SECRET (32+ characters)"},
-        "openai_key_configured": {"ok": ai["api_key_present"], "detail": "Secret presence only; API call not tested"},
-        "mongodb_persistent": {"ok": memory["persistent_store_connected"], "detail": memory["storage"]},
-        "market_data_available": {"ok": market_status["connected"], "detail": market_status["state"]},
-        "market_data_fresh": {"ok": market_status["fresh"], "detail": market_status.get("latest_candle_at")},
+        "core_service": {"ok": True, "status": "Available"},
+        "ai_research": {"ok": ai_configured, "status": "Available" if ai_configured else "Limited mode"},
+        "saved_research": {"ok": bool(memory.get("persistent_store_connected")),
+            "status": "Available" if memory.get("persistent_store_connected") else "Limited persistence"},
+        "market_data": {"ok": bool(market_status.get("connected")) and bool(market_status.get("fresh")),
+            "status": "Available" if market_status.get("connected") and market_status.get("fresh") else "Needs attention"},
     }
-    return {"generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
-            "product_mode": "INFORMATION_ONLY", "ready": all(x["ok"] for x in checks.values()),
-            "checks": checks, "market_data": market_status, "memory": memory, "ai": ai,
-            "note": "A configured key is not verified until an actual assistant request succeeds."}
+    return {
+        "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+        "product_mode": "INFORMATION_ONLY",
+        "ready": all(item["ok"] for item in checks.values()),
+        "checks": checks,
+        "note": "Service status only. Credentials, provider configuration and database details are managed server-side.",
+    }
+
 @app.post("/api/assistant/ask")
 def assistant_ask(payload:Question, user: dict = Depends(current_user)):
     news=get_briefing(None,12)

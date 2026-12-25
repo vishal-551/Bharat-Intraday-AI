@@ -117,3 +117,43 @@ def test_india_pre_trade_check_endpoint_blocks_unverified_market_data():
     })
     assert response.status_code == 200
     assert response.json()["verdict"] == "BLOCK"
+
+
+def test_india_budget_api_calculates_inr_budget_and_runs_risk_guardian():
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "RELIANCE", "product_type": "CASH", "side": "LONG",
+        "capital": 100000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 25, "entry": 250, "stop": 245,
+        "data_fresh": True, "source_verified": True, "market_session": "OPEN",
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result["budget"]["currency"] == "INR"
+    assert result["budget"]["cash_reserve_inr"] == 20000
+    assert result["budget"]["suggested_quantity"] == 100
+    assert result["risk_guardian"]["verdict"] == "PASS"
+    assert result["overall_status"] == "PASS"
+
+
+def test_india_budget_api_blocks_unverified_market_data_in_risk_guardian():
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "RELIANCE", "product_type": "CASH", "side": "LONG",
+        "capital": 100000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 25, "entry": 250, "stop": 245,
+        "data_fresh": True, "source_verified": False,
+    })
+    assert response.status_code == 200
+    assert response.json()["risk_guardian"]["verdict"] == "BLOCK"
+    assert response.json()["overall_status"] == "BLOCK"
+
+
+def test_india_budget_api_blocks_derivative_if_nse_lot_metadata_is_missing():
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "NIFTY", "product_type": "FUTURES", "side": "LONG",
+        "capital": 1000000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 50, "entry": 25000, "stop": 24900,
+        "data_fresh": True, "source_verified": True,
+    })
+    assert response.status_code == 200
+    assert response.json()["overall_status"] == "BLOCK"
+    assert response.json()["budget"]["suggested_quantity"] == 0

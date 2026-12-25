@@ -61,10 +61,11 @@ Deploy backend and frontend separately. Configure `VITE_API_URL` in the frontend
 GitHub Pages hosts only the static React frontend. Market candles, research feeds and the AI endpoint require the FastAPI backend.
 
 1. In Render, choose **New → Blueprint**, connect this repository, and deploy the included `render.yaml`.
-2. After Render reports the service as Live, open its URL and verify `/api/health` returns JSON with `"status":"ok"`.
-3. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and create a repository variable named `VITE_API_URL` with the Render service base URL only (for example, `https://bharat-intraday-ai-api.onrender.com`; no trailing slash and no `/api` suffix).
-4. Open **Actions → Deploy Bharat Intraday AI preview → Run workflow** (or push a frontend change) to rebuild Pages with the backend URL.
-5. Hard-refresh the Pages site. Open Technical Analysis and select a symbol/timeframe.
+2. In the Render Blueprint setup, enter values for the prompted `MONGODB_URI`, `OPENAI_API_KEY`, `ADMIN_USERNAME` and `ADMIN_PASSWORD` secrets. OpenAI is optional; MongoDB is needed for durable hosted memory; admin credentials are required for the Admin Dashboard. Never put secret values in GitHub or this chat.
+3. After Render reports the service as Live, open its URL and verify `/api/health` returns JSON with `"status":"ok"`.
+4. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and create a repository variable named `VITE_API_URL` with the Render service base URL only (for example, `https://bharat-intraday-ai-api.onrender.com`; no trailing slash and no `/api` suffix).
+5. Open **Actions → Deploy Bharat Intraday AI preview → Run workflow** (or push a frontend change) to rebuild Pages with the backend URL.
+6. Hard-refresh the Pages site. Open Technical Analysis and select a symbol/timeframe.
 
 The Render free instance may sleep when idle and take time to wake. Yahoo Finance is an unofficial free source and can return delayed, incomplete or unavailable data. An OpenAI API key is optional and must be added only as a Render secret named `OPENAI_API_KEY`; API usage is billed separately.
 

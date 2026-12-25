@@ -124,6 +124,7 @@ def admin_status(_: bool = Depends(admin_session_dependency)):
     """Return only user-facing operational readiness; keep provider and storage configuration private."""
     market = feed.status()
     memory = storage_status()
+    nse_lots = get_latest_nse_lot_status()
     ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     return {
         "authenticated": True,
@@ -133,6 +134,7 @@ def admin_status(_: bool = Depends(admin_session_dependency)):
             "market_data_freshness": "fresh" if market.get("fresh") else "check_required",
             "ai_research": "configured_unverified" if ai_configured else "limited_mode",
             "saved_research": "available" if memory.get("persistent_store_connected") else "local_or_limited",
+            "nse_lot_sizes": nse_lots["status"],
         },
         "secret_values_exposed": False,
         "management_policy": "Sensitive service configuration is managed server-side.",
@@ -212,6 +214,12 @@ def admin_agent_health(_: bool = Depends(require_admin)):
         "saved_research": {
             "ok": bool(memory.get("persistent_store_connected")),
             "state": "available" if memory.get("persistent_store_connected") else "limited_mode",
+        },
+        "nse_lot_sizes": {
+            "ok": not nse_lots.get("stale", True),
+            "state": nse_lots.get("status", "unavailable"),
+            "alert": nse_lots.get("alert"),
+            "retrieved_at": nse_lots.get("retrieved_at"),
         },
     }
     return {

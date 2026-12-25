@@ -6,7 +6,11 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
+from pathlib import Path
+from dotenv import load_dotenv
 import websockets
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 IST = ZoneInfo("Asia/Kolkata")
 WS_BASE = "wss://api-feed.dhan.co"

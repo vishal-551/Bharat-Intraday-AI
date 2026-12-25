@@ -7,12 +7,13 @@ export default function MarketChart({symbol,timeframe,onStatus}){
  useEffect(()=>{
   if(!host.current)return;
   const chart=createChart(host.current,{autoSize:true,layout:{background:{color:'#0d1929'},textColor:'#a9bacd'},grid:{vertLines:{color:'#1c3046'},horzLines:{color:'#1c3046'}},rightPriceScale:{borderColor:'#2a4059'},timeScale:{borderColor:'#2a4059',timeVisible:true,secondsVisible:false},crosshair:{mode:1}});
-  chartRef.current=chart;
+  chartRef.current={chart,ema9:null,ema20:null,vwap:null,volume:null};
   const candles=chart.addSeries(CandlestickSeries,{upColor:'#27c99a',downColor:'#ff647c',borderUpColor:'#27c99a',borderDownColor:'#ff647c',wickUpColor:'#27c99a',wickDownColor:'#ff647c'});
   const ema9=chart.addSeries(LineSeries,{color:'#f5c451',lineWidth:2,priceLineVisible:false,lastValueVisible:true});
   const ema20=chart.addSeries(LineSeries,{color:'#66aaff',lineWidth:2,priceLineVisible:false,lastValueVisible:true});
   const vwap=chart.addSeries(LineSeries,{color:'#c18cff',lineWidth:2,priceLineVisible:false,lastValueVisible:true});
   const volume=chart.addSeries(HistogramSeries,{priceFormat:{type:'volume'},priceScaleId:'volume',priceLineVisible:false,lastValueVisible:false});
+  chartRef.current={chart,ema9,ema20,vwap,volume};
   chart.priceScale('volume').applyOptions({scaleMargins:{top:.82,bottom:0}});
   let active=true;
   (async()=>{
@@ -34,6 +35,6 @@ export default function MarketChart({symbol,timeframe,onStatus}){
   const resize=()=>chart.timeScale().fitContent();window.addEventListener('resize',resize);
   return()=>{active=false;window.removeEventListener('resize',resize);chart.remove();chartRef.current=null};
  },[symbol,timeframe]);
- useEffect(()=>{if(!chartRef.current)return;},[show]);
+ useEffect(()=>{const s=chartRef.current;if(!s)return;s.ema9.applyOptions({visible:show.ema});s.ema20.applyOptions({visible:show.ema});s.vwap.applyOptions({visible:show.vwap});s.volume.applyOptions({visible:show.volume});},[show]);
  return <section className="chart-panel"><div className="chart-head"><div><h2>{symbol} · {timeframe}</h2><small>OHLC candles · India market session time</small></div><div className="chart-toggles">{Object.keys(show).map(k=><button key={k} className={show[k]?'selected':''} onClick={()=>setShow(p=>({...p,[k]:!p[k]}))}>{k.toUpperCase()}</button>)}</div></div><div ref={host} className="chart-canvas"/>{state&&<div className="chart-state">{state}</div>}<p className="hint">Candles and calculated EMA/VWAP overlays are research visuals. Free provider data may be delayed or unavailable; not exchange-grade.</p></section>
 }

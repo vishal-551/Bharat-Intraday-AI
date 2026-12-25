@@ -1,7 +1,7 @@
 from datetime import datetime
 import os
 from zoneinfo import ZoneInfo
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
@@ -39,13 +39,13 @@ def candles(symbol:str):
     except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
     return {"symbol":key,"interval":"5m","data_status":"FREE_YAHOO_UNVERIFIED","candles":bars,"warning":"Unofficial source; verify timestamp and quote independently."}
 @app.get("/api/analysis/{symbol}")
-def analysis(symbol:str):
+def analysis(symbol:str,timeframe:str=Query(default="5m",pattern="^(5m|15m|60m)$")):
     key=symbol.upper()
     if key not in feed.status()["symbols"]: raise HTTPException(404,"Symbol not in watchlist")
-    try: bars=feed.history(key,"5m")
+    try: bars=feed.history(key,timeframe)
     except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
     if len(bars)<25: raise HTTPException(503,"Not enough provider candles")
-    result=build_signal(key,pd.DataFrame(bars))
+    result=build_signal(key,pd.DataFrame(bars),timeframe)
     result["data_status"]="FREE_YAHOO_UNVERIFIED"
     result["warning"]="Research observation only. Free data is unofficial and may be delayed."
     return result

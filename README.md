@@ -2,26 +2,34 @@
 
 Paper-first Indian intraday research and decision-support system. Built manually without Lovable.
 
-## Current status
+## Current capabilities
 - React + Vite frontend; FastAPI backend.
-- Synthetic demo prices only (`DEMO_NOT_LIVE`); not a live market feed.
-- Hindi browser voice-command prototype and spoken responses.
-- Technical indicator prototype, risk sizing and paper-trade journal.
-- Live broker execution is disabled.
+- Hindi browser voice-command prototype.
+- DhanHQ v2 read-only WebSocket adapter for live quotes (quote packets), reconnect backoff, tick cache and in-memory 1-minute candle aggregation.
+- Synthetic demo fallback is explicitly labelled `DEMO_NOT_LIVE`.
+- Paper trade journal and risk sizing.
+- Live broker order execution is disabled.
 
 ## Run
 Backend: `cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload`
 Frontend: `cd frontend && npm install && npm run dev`
 Open `http://localhost:5173`.
 
-## Roadmap
-1. Authorized live market-data WebSocket adapter.
-2. Durable trade/settings/audit database.
-3. Curated SEBI/NSE/BSE/RBI/company/news retrieval with citations and timestamps.
-4. Deterministic strategy engine, walk-forward backtests and paper-forward validation.
-5. Voice assistant in Hindi/English with confirmations.
-6. Behavioural risk controls for FOMO, revenge trading and overtrading.
-7. Secure admin, encrypted backend secrets, monitoring and kill switch.
-8. Broker execution only after compliance and validation, with explicit per-order approval.
+## DhanHQ setup
+1. Copy `backend/.env.example` to `backend/.env`.
+2. Add your Dhan Client ID and current access token to `DHAN_CLIENT_ID` and `DHAN_ACCESS_TOKEN`.
+3. Populate `DHAN_INSTRUMENTS_JSON` with verified symbol, exchange segment and security ID values from Dhan's current scrip master. Equities use `NSE_EQ`; indices use `IDX_I`. Do not guess index IDs.
+4. Start backend and click Admin Settings → Connect Dhan feed, or set `DHAN_AUTO_CONNECT=true`.
+5. Confirm `GET /api/dhan/status` reports `fresh=true` and `GET /api/dhan/ticks` returns `LIVE_DHAN`.
 
-Google Search is a discovery tool, not a complete training dataset. No AI can guarantee perfect predictions or profits. Never commit API keys or broker secrets.
+The adapter subscribes in quote mode (request code 17), reconnects with exponential backoff, and builds 1-minute bars from incoming ticks. If disconnected or stale, the app falls back to clearly labelled synthetic demo data. No order placement API is implemented; paper mode remains enforced. Keep real credentials only in an untracked local `.env` file.
+
+## Roadmap
+1. Verified instrument-master loader and historical candle warm-up.
+2. Persistent trade/settings/audit database.
+3. Source-aware SEBI/NSE/BSE/RBI/company/news research with citations and timestamps.
+4. Backtests, walk-forward validation and paper-forward performance reports.
+5. Improved Hindi/English voice assistant and admin controls.
+6. Secure broker execution only after compliance, validation and explicit per-order approval.
+
+Google Search is a discovery tool, not a complete training dataset. No AI can guarantee perfect predictions or profits.

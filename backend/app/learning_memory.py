@@ -58,40 +58,59 @@ def _sqlite():
     db = sqlite3.connect(path)
     db.execute("""CREATE TABLE IF NOT EXISTS records (
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL,
-        payload TEXT NOT NULL)""")
+        payload TEXT NOT NULL, user_id TEXT)""")
+    columns = {row[1] for row in db.execute("PRAGMA table_info(records)").fetchall()}
+    if "user_id" not in columns:
+        db.execute("ALTER TABLE records ADD COLUMN user_id TEXT")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_records_user_kind_created ON records(user_id, kind, created_at)")
     db.commit()
     return db
 
-def _id(kind, payload):
+def _id(kind, payload, user_id=None):
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
-    return hashlib.sha256((kind + raw).encode()).hexdigest()
+    scope = user_id or "shared"
+    return hashlib.sha256((scope + kind + raw).encode()).hexdigest()
 
-def save_record(kind: str, payload: dict):
-    doc = {"_id": _id(kind, payload), "kind": kind, "created_at": _now(), "payload": payload}
+def save_record(kind: str, payload: dict, user_id: str | None = None):
+    if kind == "journal" and not user_id:
+        raise ValueError("A user account is required for private journal records")
+    doc = {"_id": _id(kind, payload, user_id), "kind": kind, "created_at": _now(), "payload": payload, "user_id": user_id}
     db = _mongo()
     if db is not None:
         result = db.learning_records.update_one({"_id": doc["_id"]}, {"$setOnInsert": doc}, upsert=True)
         return {"stored": True, "duplicate": result.upserted_id is None, "storage": "mongodb_atlas"}
     conn = _sqlite()
     try:
-        cur = conn.execute("INSERT OR IGNORE INTO records(id,kind,created_at,payload) VALUES(?,?,?,?)",
-                           (doc["_id"], kind, doc["created_at"], json.dumps(payload, ensure_ascii=False, default=str)))
+        cur = conn.execute("INSERT OR IGNORE INTO records(id,kind,created_at,payload,user_id) VALUES(?,?,?,?,?)",
+                           (doc["_id"], kind, doc["created_at"], json.dumps(payload, ensure_ascii=False, default=str), user_id))
         conn.commit()
         return {"stored": True, "duplicate": cur.rowcount == 0, "storage": "sqlite_local"}
     finally:
         conn.close()
 
-def recent_records(kind: str | None = None, limit: int = 50):
+def recent_records(kind: str | None = None, limit: int = 50, user_id: str | None = None):
     db = _mongo()
     if db is not None:
         query = {"kind": kind} if kind else {}
+        if kind == "journal":
+            query["user_id"] = user_id
+        elif user_id:
+            query = {"$and": [query, {"$or": [{"kind": {"$ne": "journal"}}, {"user_id": user_id}]}]}
+        else:
+            query = {"$and": [query, {"kind": {"$ne": "journal"}}]}
         return list(db.learning_records.find(query, {"_id": 0}).sort("created_at", -1).limit(limit))
     conn = _sqlite()
     try:
-        if kind:
-            rows = conn.execute("SELECT kind,created_at,payload FROM records WHERE kind=? ORDER BY created_at DESC LIMIT ?", (kind,limit)).fetchall()
+        if kind == "journal":
+            rows = conn.execute("SELECT kind,created_at,payload FROM records WHERE kind=? AND user_id=? ORDER BY created_at DESC LIMIT ?", (kind,user_id,limit)).fetchall()
+        elif kind and user_id:
+            rows = conn.execute("SELECT kind,created_at,payload FROM records WHERE kind=? AND (kind!='journal' OR user_id=?) ORDER BY created_at DESC LIMIT ?", (kind,user_id,limit)).fetchall()
+        elif kind:
+            rows = conn.execute("SELECT kind,created_at,payload FROM records WHERE kind=? AND kind!='journal' ORDER BY created_at DESC LIMIT ?", (kind,limit)).fetchall()
+        elif user_id:
+            rows = conn.execute("SELECT kind,created_at,payload FROM records WHERE kind!='journal' OR user_id=? ORDER BY created_at DESC LIMIT ?", (user_id,limit)).fetchall()
         else:
-            rows = conn.execute("SELECT kind,created_at,payload FROM records ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+            rows = conn.execute("SELECT kind,created_at,payload FROM records WHERE kind!='journal' ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
         return [{"kind":k,"created_at":t,"payload":json.loads(p)} for k,t,p in rows]
     finally:
         conn.close()
@@ -110,10 +129,10 @@ def ingest_daily_news():
     save_record("daily_learning_run", summary)
     return summary
 
-def learning_insights(limit: int = 500):
+def learning_insights(limit: int = 500, user_id: str | None = None):
     """Summarise only explicitly journalled observations; never infer a diagnosis."""
     from collections import Counter
-    rows = recent_records("journal", limit)
+    rows = recent_records("journal", limit, user_id=user_id)
     emotion_counts, symbol_counts, category_counts = Counter(), Counter(), Counter()
     reviewed = 0
     reviewed_emotions, unreviewed_emotions = Counter(), Counter()

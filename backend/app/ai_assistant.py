@@ -33,10 +33,11 @@ def ask(question: str, context: dict):
         if not answer: raise RuntimeError("OpenAI returned no text output")
         return {"mode":"openai_responses","answer":answer,"model":MODEL,"sources":context.get("sources",[]),"disclaimer":"Research and education only. Verify data independently; no trade execution."}
     except HTTPError as exc:
-        detail=exc.read().decode("utf-8","ignore")[:500]
-        raise RuntimeError(f"OpenAI API HTTP {exc.code}: {detail}") from exc
+        # Provider response bodies can include request metadata; keep them out of UI errors.
+        raise RuntimeError(f"OpenAI API request failed (HTTP {exc.code}). Check backend logs.") from exc
     except (URLError,TimeoutError,ValueError) as exc:
-        raise RuntimeError(f"AI provider unavailable: {type(exc).__name__}") from exc
+        raise RuntimeError("AI provider unavailable. Check backend connectivity and logs.") from exc
+
 
 def knowledge_context():
     return {"books":[{"title":x["title"],"author":x["author"],"topic":x["topic"],"learning":x["learning"]} for x in BOOKS],

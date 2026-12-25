@@ -4,7 +4,7 @@ A manually built Indian-market **information and research assistant**. It does n
 
 ## Features
 - Market snapshot for NIFTY 50, BANKNIFTY and selected NSE stocks using unofficial free Yahoo Finance candles.
-- Technical observations: EMA 9/20, VWAP, RSI 14, ATR 14, 20-bar range position and descriptive alignment. No BUY/SELL output.
+- Technical observations: EMA 9/20, session-reset VWAP, RSI 14, ATR 14, 20-bar range position, basic candle-pattern heuristics and relative volume across 5m/15m/1h. No BUY/SELL output.
 - Public Google News RSS discovery with source links, publisher-feed labels, timestamps and keyword-tone caveat.
 - Optional OpenAI Responses API question-answering layer that receives market snapshot, recent RSS discovery and the curated knowledge notes as context.
 - Trading book catalogue with original study notes and publisher links; psychology bias guide; SEBI/NISM/NSE learning links.
@@ -50,4 +50,4 @@ Without a key, market, research and library screens continue to work; the AI Ass
 **Information only.** No broker credentials, broker order APIs, auto-trading, trade execution, paper order interface, position sizing or personalised BUY/SELL instructions are included. User independently verifies information and makes all decisions. Educational material is not personalised financial advice.
 
 ## Deployment
-Deploy backend and frontend separately. Configure `VITE_API_URL` in the frontend build environment to the deployed backend base URL (without trailing slash). Configure CORS in `backend/app/main.py` to include the exact deployed frontend origin before production deployment. Add `backend/.env` values through the hosting provider's secret/environment-variable settings, never in source control. Use HTTPS and restrict CORS to your real frontend domain.
+Deploy backend and frontend separately. Configure `VITE_API_URL` in the frontend build environment to the deployed backend base URL (without trailing slash). Set `CORS_ORIGINS` in the backend environment to the exact deployed frontend origin(s), comma-separated, before production deployment. Add `backend/.env` values through the hosting provider's secret/environment-variable settings, never in source control. Use HTTPS and restrict CORS to your real frontend domain.

@@ -91,3 +91,29 @@ def test_portfolio_risk_rejects_invalid_stop_direction():
 def test_portfolio_risk_rejects_empty_positions():
     response = client.post("/api/risk/portfolio", json={"positions": []})
     assert response.status_code == 422
+
+
+def test_india_pre_trade_check_endpoint_returns_explainable_pass_in_inr():
+    response = client.post("/api/risk/india/pre-trade-check", json={
+        "proposal": {"symbol": "RELIANCE", "product_type": "CASH", "side": "LONG",
+                     "quantity": 100, "entry": 250, "stop": 245},
+        "account": {"capital": 100000},
+        "market_context": {"data_fresh": True, "source_verified": True, "market_session": "OPEN"},
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result["verdict"] == "PASS"
+    assert result["currency"] == "INR"
+    assert result["estimated_stop_risk_inr"] == 500
+    assert result["mode"] == "RESEARCH_ONLY_NO_ORDER_EXECUTION"
+
+
+def test_india_pre_trade_check_endpoint_blocks_unverified_market_data():
+    response = client.post("/api/risk/india/pre-trade-check", json={
+        "proposal": {"symbol": "NIFTY", "product_type": "FUTURES", "side": "LONG",
+                     "quantity": 50, "lot_size": 50, "entry": 25000, "stop": 24900},
+        "account": {"capital": 1000000},
+        "market_context": {"data_fresh": True, "source_verified": False},
+    })
+    assert response.status_code == 200
+    assert response.json()["verdict"] == "BLOCK"

@@ -1,6 +1,6 @@
 import pandas as pd
-from app.strategy import build_signal
-from app.research import _sentiment
+from backend.app.strategy import build_signal
+from backend.app.research import _sentiment
 
 def test_strategy_returns_observations_not_trade_instruction():
     rows = []

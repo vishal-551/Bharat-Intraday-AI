@@ -66,7 +66,7 @@ def assistant_ask(payload:Question):
     try: return ask(payload.question,context)
     except RuntimeError as exc: raise HTTPException(502,str(exc))
 
-from .learning_memory import save_record, recent_records, ingest_daily_news, learning_insights
+from .learning_memory import save_record, recent_records, ingest_daily_news, learning_insights, storage_status
 
 class JournalEntry(BaseModel):
     category: str = Field(default="analysis", min_length=2, max_length=40)
@@ -96,8 +96,7 @@ def learning_ingest():
 
 @app.get("/api/learning/status")
 def learning_status():
-    return {"persistent_store_configured": bool(os.getenv("MONGODB_URI")),
-            "storage": "mongodb_atlas" if os.getenv("MONGODB_URI") else "sqlite_local",
+    return {**storage_status(),
             "daily_news_ingestion": "scheduled by Render Cron when deployed",
             "learning_scope": ["source-linked news archive", "user journal notes", "later outcome reviews"],
             "limitations": "The system archives and retrieves evidence; it does not autonomously retrain its language model."}

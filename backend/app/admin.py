@@ -18,6 +18,13 @@ from .learning_memory import (cleanup_admin_sessions, delete_admin_session, get_
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
+def nse_lot_report_status():
+    """Resolve the current safe NSE lot-report status from the ingestion module."""
+    from .nse_lot_sizes import nse_lot_report_status as get_status
+    return get_status()
+
+
+
 def _audit(action: str, outcome: str, details: dict | None = None):
     """Persist a minimal admin activity record without credentials or secret values."""
     try:
@@ -124,7 +131,6 @@ def admin_status(_: bool = Depends(admin_session_dependency)):
     """Return only user-facing operational readiness; keep provider and storage configuration private."""
     market = feed.status()
     memory = storage_status()
-    from .nse_lot_sizes import nse_lot_report_status
     nse_lots = nse_lot_report_status()
     ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     return {
@@ -172,7 +178,6 @@ def admin_learning_ingest(_: bool = Depends(require_admin)):
 @router.get("/nse-lot-sizes")
 def admin_nse_lot_status(_: bool = Depends(require_admin)):
     """Show only the operational freshness state of the official NSE lot report."""
-    from .nse_lot_sizes import nse_lot_report_status
     result = nse_lot_report_status()
     if result["stale_alert"]:
         _audit("nse_lot_report_stale_alert", "warning", {
@@ -211,7 +216,6 @@ def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
 @router.get("/agent-health")
 def admin_agent_health(_: bool = Depends(require_admin)):
     """Return user-facing operational health without exposing backend configuration."""
-    from .nse_lot_sizes import nse_lot_report_status
     market = feed.status()
     memory = storage_status()
     ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())

@@ -324,3 +324,40 @@ def test_admin_session_cleanup_handles_mongodb_expiry(monkeypatch):
     monkeypatch.setattr(learning_memory, "_mongo", lambda: SimpleNamespace(admin_sessions=collection))
     assert learning_memory.cleanup_admin_sessions(now=200) == 1
     assert set(collection.documents) == {"active"}
+
+
+def test_admin_nse_lot_status_exposes_stale_alert_without_credentials(monkeypatch):
+    monkeypatch.setattr(admin, "_audit", lambda *args, **kwargs: None)
+    monkeypatch.setattr("app.nse_lot_sizes.nse_lot_report_status", lambda: {
+        "status": "stale", "stale_alert": True, "retrieved_at": None,
+        "symbol_count": 0, "contract_lot_count": 0,
+        "warning": "NSE lot-size snapshot is stale",
+    })
+    result = admin.admin_nse_lot_status(True)
+    assert result["stale_alert"] is True
+    assert result["status"] == "stale"
+
+
+def test_admin_nse_lot_refresh_is_audited_and_returns_freshness(monkeypatch):
+    monkeypatch.setattr(admin, "_audit", lambda *args, **kwargs: None)
+    monkeypatch.setattr("app.nse_lot_sizes.refresh_nse_lot_report", lambda: {
+        "status": "success", "retrieved_at": "2026-12-25T03:00:00+00:00",
+        "symbol_count": 3, "contract_lot_count": 9, "sha256": "abc",
+    })
+    monkeypatch.setattr("app.nse_lot_sizes.nse_lot_report_status", lambda: {
+        "status": "fresh", "stale_alert": False,
+    })
+    result = admin.admin_refresh_nse_lot_report(True)
+    assert result["refresh"]["status"] == "success"
+    assert result["report_status"]["status"] == "fresh"
+
+
+def test_admin_nse_lot_refresh_failure_does_not_leak_provider_error(monkeypatch):
+    monkeypatch.setattr(admin, "_audit", lambda *args, **kwargs: None)
+    def fail():
+        raise RuntimeError("secret-token=do-not-leak")
+    monkeypatch.setattr("app.nse_lot_sizes.refresh_nse_lot_report", fail)
+    with pytest.raises(HTTPException) as exc:
+        admin.admin_refresh_nse_lot_report(True)
+    assert exc.value.status_code == 503
+    assert "do-not-leak" not in exc.value.detail

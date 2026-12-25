@@ -200,3 +200,38 @@ def test_security_headers_disable_caching_for_private_api():
     response = asyncio.run(add_security_headers(request, call_next))
     assert response.headers["Cache-Control"] == "no-store, max-age=0"
     assert response.headers["Strict-Transport-Security"].startswith("max-age=")
+
+
+def test_missing_admin_credentials_are_rate_limited(monkeypatch):
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    admin._failed_attempts.clear()
+    for _ in range(admin._BLOCK_AFTER_FAILURES):
+        with pytest.raises(HTTPException) as exc:
+            admin.require_admin(None)
+        assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as blocked:
+        admin.require_admin(None)
+    assert blocked.value.status_code == 429
+    admin._failed_attempts.clear()
+
+
+def test_readiness_requires_admin_and_returns_only_safe_service_labels(monkeypatch):
+    from app.main import system_readiness
+
+    monkeypatch.setenv("OPENAI_API_KEY", "private-test-key")
+    monkeypatch.setattr(admin, "storage_status", lambda: {
+        "persistent_store_connected": True, "storage": "private-database-driver"
+    })
+    monkeypatch.setattr(admin.feed, "status", lambda: {"connected": True, "fresh": True})
+    route = next(route for route in app.routes if getattr(route, "path", None) == "/api/system/readiness")
+    assert any(dependency.call is admin.require_admin for dependency in route.dependant.dependencies)
+
+    result = system_readiness()
+    serialized = str(result)
+    assert result["ready"] is True
+    assert result["checks"]["saved_research"]["status"] == "Available"
+    assert "private-test-key" not in serialized
+    assert "private-database-driver" not in serialized
+    assert "mongodb" not in serialized.lower()
+    assert "openai_key" not in serialized.lower()

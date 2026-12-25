@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
+from .backtesting import run_backtest
 from .research import get_briefing
 from .knowledge import library, psychology
 from .free_feed import feed
@@ -76,6 +77,30 @@ def multi_timeframe_analysis(symbol: str):
         "data_status": "FREE_YAHOO_UNVERIFIED",
         "warning": "Unofficial third-party data may be delayed, incomplete or unavailable. Verify timestamps and quotes independently."
     }
+
+@app.get("/api/backtest/{symbol}")
+def historical_backtest(symbol: str,
+    timeframe: str = Query(default="5m", pattern="^(5m|15m|60m)$"),
+    side: str = Query(default="long_only", pattern="^(long_only|long_short)$"),
+    initial_capital: float = Query(default=100000, gt=0, le=100000000),
+    quantity: int = Query(default=1, ge=1, le=100000),
+    slippage_bps: float = Query(default=5, ge=0, le=500),
+    fee_per_order: float = Query(default=20, ge=0, le=100000)):
+    """Historical EMA baseline simulation; never an instruction to trade."""
+    key = symbol.upper()
+    if key not in feed.status()["symbols"]:
+        raise HTTPException(404, "Symbol not in watchlist")
+    try:
+        bars = feed.history(key, timeframe)
+        result = run_backtest(pd.DataFrame(bars), initial_capital=initial_capital,
+            quantity=quantity, side=side, slippage_bps=slippage_bps,
+            fee_per_order=fee_per_order)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(503, str(exc))
+    return {"symbol": key, "timeframe": timeframe,
+        "data_status": "FREE_YAHOO_UNVERIFIED",
+        "historical_candles": len(bars), "warning": "Research simulation only; no forecast or trade execution.",
+        **result}
 
 @app.get("/api/research/briefing")
 def research_briefing(q:str|None=None,limit:int=25): return get_briefing(q,limit)

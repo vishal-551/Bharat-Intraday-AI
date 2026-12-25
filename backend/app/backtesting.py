@@ -95,3 +95,30 @@ def run_backtest(df: pd.DataFrame, *, initial_capital: float = 100000.0,
         "equity_curve": curve, "trades": trades,
         "limitations": "Historical simulation only. Drawdown uses a bar-by-bar marked-to-market equity curve. No dividends, taxes, margin, market impact, partial fills or survivorship adjustment. EMA crossover is a baseline, not a validated edge. Free Yahoo candles may be incomplete or adjusted. Validate out of sample before drawing conclusions."
     }
+
+
+def run_walk_forward(df: pd.DataFrame, *, train_fraction: float = 0.7,
+                     initial_capital: float = 100000.0, quantity: int = 1,
+                     side: str = "long_only", slippage_bps: float = 5.0,
+                     fee_per_order: float = 20.0):
+    """Chronological holdout evaluation; strategy parameters are fixed, never fit on test data."""
+    if not 0.5 <= train_fraction <= 0.85:
+        raise ValueError("train_fraction must be between 0.50 and 0.85")
+    if len(df) < 80:
+        raise ValueError("At least 80 candles are required for a train/test split")
+    split = int(len(df) * train_fraction)
+    train = df.iloc[:split].copy().reset_index(drop=True)
+    test = df.iloc[split:].copy().reset_index(drop=True)
+    common = dict(initial_capital=initial_capital, quantity=quantity, side=side,
+                  slippage_bps=slippage_bps, fee_per_order=fee_per_order)
+    train_result = run_backtest(train, **common)
+    test_result = run_backtest(test, **common)
+    return {
+        "method": "chronological_holdout",
+        "train_fraction": train_fraction,
+        "train_candles": len(train),
+        "test_candles": len(test),
+        "train": train_result,
+        "out_of_sample": test_result,
+        "interpretation": "The test period occurs strictly after the training period. EMA parameters are fixed rather than optimised. This is a single holdout, not proof of a durable edge; repeat across market regimes and symbols.",
+    }

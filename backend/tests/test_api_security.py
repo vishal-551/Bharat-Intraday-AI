@@ -93,3 +93,28 @@ def test_cors_preflight_allows_configured_frontend_origin():
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "authorization" in response.headers.get("access-control-allow-headers", "").lower()
+
+
+def test_all_admin_operations_reject_unauthenticated_requests(monkeypatch):
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "test-secret-password")
+    requests = [
+        ("GET", "/api/admin/status"),
+        ("POST", "/api/admin/market-data/refresh"),
+        ("POST", "/api/admin/learning/ingest"),
+        ("GET", "/api/admin/activity"),
+        ("GET", "/api/admin/agent-health"),
+        ("POST", "/api/learning/ingest"),
+    ]
+    for method, path in requests:
+        response = client.request(method, path)
+        assert response.status_code == 401, f"{method} {path} unexpectedly returned {response.status_code}"
+        assert response.headers.get("www-authenticate") == "Basic"
+
+
+def test_admin_activity_rejects_missing_server_configuration(monkeypatch):
+    monkeypatch.delenv("ADMIN_USERNAME", raising=False)
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    response = client.get("/api/admin/activity")
+    assert response.status_code == 503
+    assert "not configured" in response.json()["detail"].lower()

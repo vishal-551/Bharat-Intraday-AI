@@ -149,6 +149,7 @@ def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$
         "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
         "mode": "INFORMATION_ONLY",
         "market_snapshot": snapshot,
+        "market_data_status": feed.status(),
         "technical_observations": technical,
         "event_watch": events[:15],
         "news_methodology": news.get("methodology"),
@@ -172,8 +173,29 @@ def knowledge_library(): return library()
 def knowledge_psychology(): return psychology()
 @app.get("/api/assistant/status")
 def assistant_status():
-    import os
-    return {"provider":"OpenAI Responses API" if os.getenv("OPENAI_API_KEY","").strip() else "not_configured","model":os.getenv("OPENAI_MODEL","gpt-6-luna"),"api_key_present":bool(os.getenv("OPENAI_API_KEY","").strip())}
+    configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    return {"provider": "OpenAI Responses API" if configured else "not_configured",
+            "model": os.getenv("OPENAI_MODEL", "gpt-6-luna"),
+            "api_key_present": configured, "connection_verified": False,
+            "configuration_note": "Key presence is not proof of API connectivity; use an assistant request to verify."}
+
+@app.get("/api/system/readiness")
+def system_readiness():
+    """Dependency readiness without exposing secret values."""
+    ai = assistant_status()
+    memory = storage_status()
+    market_status = feed.status()
+    checks = {
+        "backend": {"ok": True, "detail": "API process is responding"},
+        "openai_key_configured": {"ok": ai["api_key_present"], "detail": "Secret presence only; API call not tested"},
+        "mongodb_persistent": {"ok": memory["persistent_store_connected"], "detail": memory["storage"]},
+        "market_data_available": {"ok": market_status["connected"], "detail": market_status["state"]},
+        "market_data_fresh": {"ok": market_status["fresh"], "detail": market_status.get("latest_candle_at")},
+    }
+    return {"generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+            "product_mode": "INFORMATION_ONLY", "ready": all(x["ok"] for x in checks.values()),
+            "checks": checks, "market_data": market_status, "memory": memory, "ai": ai,
+            "note": "A configured key is not verified until an actual assistant request succeeds."}
 @app.post("/api/assistant/ask")
 def assistant_ask(payload:Question):
     news=get_briefing(None,12)
@@ -228,3 +250,27 @@ def learning_status():
 @app.get("/api/learning/insights")
 def learning_insight_report():
     return learning_insights(500)
+
+@app.get("/api/briefing/session")
+def session_briefing(phase: str = Query(default="pre_market", pattern="^(pre_market|intraday|closing)$")):
+    """Session-aware research briefing templates; informational only."""
+    packet = agent_briefing("15m")
+    templates = {
+        "pre_market": ("Pre-market preparation", [
+            "Review overnight global context and verified scheduled events.",
+            "Check prior-session levels and provider timestamps.",
+            "Write scenarios and invalidation evidence before the session.",
+            "Define personal risk limits independently; no trade instruction is generated."]),
+        "intraday": ("Intraday monitoring", [
+            "Compare 5m, 15m and 60m observations; disagreement means uncertainty.",
+            "Check whether the latest candle timestamp is current for the session.",
+            "Re-check original sources for developing news and official announcements.",
+            "Journal thesis changes and reasons; do not react to headline tone alone."]),
+        "closing": ("Closing review", [
+            "Record the session's observed trend, volatility and key levels.",
+            "Review which pre-written scenarios were invalidated.",
+            "Complete outcome reviews and self-reported emotion tags.",
+            "Do not treat one session's result as proof of strategy edge."])
+    }
+    title, checklist = templates[phase]
+    return {**packet, "session_phase": phase, "session_title": title, "session_checklist": checklist}

@@ -46,23 +46,21 @@ def require_admin(credentials: HTTPBasicCredentials | None = Depends(security)):
 
 @router.get("/status")
 def admin_status(_: bool = Depends(require_admin)):
-    """Return operational metadata only; never returns credentials or secret values."""
-    ai_key_present = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    """Return only user-facing operational readiness; keep provider and storage configuration private."""
     market = feed.status()
     memory = storage_status()
+    ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     return {
         "authenticated": True,
         "product_mode": "INFORMATION_ONLY",
-        "market_data": market,
-        "ai": {
-            "provider": "OpenAI Responses API" if ai_key_present else "not_configured",
-            "model": os.getenv("OPENAI_MODEL", "gpt-6-luna"),
-            "api_key_present": ai_key_present,
-            "secret_values_exposed": False,
+        "services": {
+            "market_data": "available" if market.get("connected") else "unavailable",
+            "market_data_freshness": "fresh" if market.get("fresh") else "check_required",
+            "ai_research": "configured_unverified" if ai_configured else "limited_mode",
+            "saved_research": "available" if memory.get("persistent_store_connected") else "local_or_limited",
         },
-        "memory": memory,
-        "admin_security": "HTTP Basic; configure HTTPS and strong Render secrets",
-        "management_policy": "Secrets are managed in Render environment settings, never through public frontend forms.",
+        "secret_values_exposed": False,
+        "management_policy": "Sensitive service configuration is managed server-side.",
     }
 
 
@@ -104,38 +102,32 @@ def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
 
 @router.get("/agent-health")
 def admin_agent_health(_: bool = Depends(require_admin)):
-    """Summarise operational dependencies without exposing credentials or claiming untested services work."""
+    """Return a minimal operational summary without provider, model, key or storage details."""
     market = feed.status()
     memory = storage_status()
-    ai_key_present = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     checks = {
-        "backend": {"ok": True, "state": "responding"},
         "market_data": {
             "ok": bool(market.get("connected")) and bool(market.get("fresh")),
-            "state": ("stale_data" if market.get("connected") and not market.get("fresh") else market.get("state", "unknown")),
-            "provider": market.get("active_provider", "unknown"),
-            "fresh": bool(market.get("fresh")),
+            "state": "available" if market.get("connected") and market.get("fresh") else "needs_attention",
         },
-        "ai_configuration": {
-            "ok": False,
-            "state": "configured_unverified" if ai_key_present else "not_configured",
-            "key_present": ai_key_present,
-            "connection_verified": False,
+        "ai_research": {
+            "ok": ai_configured,
+            "state": "configured_unverified" if ai_configured else "limited_mode",
         },
-        "persistent_memory": {
+        "saved_research": {
             "ok": bool(memory.get("persistent_store_connected")),
-            "state": memory.get("storage", "unknown"),
+            "state": "available" if memory.get("persistent_store_connected") else "limited_mode",
         },
     }
     return {
-        "agent": "Bharat Intraday AI",
         "mode": "INFORMATION_ONLY",
-        "overall_state": "operational_with_warnings" if all(x["ok"] for x in checks.values()) else "degraded_or_setup_required",
+        "overall_state": "operational" if all(x["ok"] for x in checks.values()) else "needs_attention",
         "checks": checks,
         "limitations": [
-            "AI key presence does not verify a successful OpenAI API request.",
+            "AI configuration presence does not verify a successful AI request.",
             "Market data may be unofficial, delayed or unavailable.",
-            "Local SQLite fallback may not persist on ephemeral hosting.",
+            "Local fallback storage may not persist on ephemeral hosting.",
             "No broker connection or trade execution is available.",
         ],
     }

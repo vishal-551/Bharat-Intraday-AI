@@ -1,115 +1,287 @@
-"""Official NSE permitted-lot report ingestion, validation and dated snapshots."""
+"""Official NSE permitted-lot ingestion, immutable snapshots and fail-closed lookup.
+
+NSE's contract-information page is the source of truth for the downloadable
+Permitted Lot Sizes report. The report URL is discovered from that page rather
+than assuming a permanent file URL. Snapshots are timestamped and SHA-256
+fingerprinted in the configured durable learning store.
+"""
 from __future__ import annotations
-import csv, hashlib, io, re, time, urllib.request
+
+import csv
+import gzip
+import hashlib
+import io
+import re
+import time
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from typing import Any
 
-NSE_LOT_CSV_URL = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
+NSE_INFORMATION_URL = "https://www.nseindia.com/static/products-services/equity-derivatives-contract-information"
+NSE_LEGACY_INFORMATION_URL = "https://www.nseindia.com/products-services/equity-derivatives-contract-information"
+NSE_ALLOWED_HOSTS = {"www.nseindia.com", "nsearchives.nseindia.com", "betanseapi.nseindia.com"}
 CACHE_TTL_SECONDS = 6 * 60 * 60
-STALE_AFTER_SECONDS = 30 * 60 * 60
-_cache: dict[str, Any] = {"loaded_at": 0.0, "rows": None, "as_of": None, "snapshot": None}
+MAX_REPORT_AGE_SECONDS = 72 * 60 * 60
+MAX_DOWNLOAD_BYTES = 15_000_000
+_cache: dict[str, Any] = {"loaded_at": 0.0, "rows": None, "as_of": None, "sha256": None}
 
-def _expiry_key(value: str) -> str:
-    return re.sub(r"[^A-Z0-9]", "", str(value).upper())
 
-def _parse_report(content: str) -> tuple[list[str], dict[str, dict[str, int]]]:
-    if not content or not content.strip():
+def _key(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(value).strip().upper())
+
+
+class _ReportLinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links: list[tuple[str, str]] = []
+        self._href = None
+        self._text = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            self._href = dict(attrs).get("href")
+            self._text = ""
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text += data
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "a" and self._href is not None:
+            self.links.append((self._href, self._text.strip()))
+            self._href = None
+            self._text = ""
+
+
+def discover_nse_lot_report_url(html: str, page_url: str = NSE_INFORMATION_URL) -> str:
+    """Find the official Permitted Lot Sizes download on NSE's contract page."""
+    parser = _ReportLinkParser()
+    parser.feed(html)
+    candidates = []
+    for href, label in parser.links:
+        combined = (href + " " + label).lower()
+        if "permitted" in combined and "lot" in combined:
+            url = urllib.parse.urljoin(page_url, href)
+            parsed = urllib.parse.urlparse(url)
+            if parsed.scheme == "https" and parsed.hostname in NSE_ALLOWED_HOSTS:
+                candidates.append(url)
+    if not candidates:
+        raise RuntimeError("NSE contract page did not expose an official Permitted Lot Sizes download")
+    return candidates[0]
+
+
+def parse_nse_lot_report(content: str) -> dict[str, dict[str, int]]:
+    """Return {SYMBOL: {EXPIRY_COLUMN: lot_size}} from NSE's wide CSV."""
+    rows = list(csv.reader(io.StringIO(content.lstrip("\ufeff"))))
+    if not rows:
         raise ValueError("NSE permitted-lot report is empty")
-    rows = list(csv.reader(io.StringIO(content)))
-    header_index = next((i for i,row in enumerate(rows[:12]) if any("SYMBOL" in c.upper() or "UNDERLYING" in c.upper() for c in row)), None)
+    header_index = next(
+        (i for i, row in enumerate(rows[:15])
+         if any(("SYMBOL" in c.upper() or "UNDERLYING" in c.upper()) for c in row)),
+        None,
+    )
     if header_index is None:
         raise ValueError("NSE report format not recognized: symbol header missing")
-    header = [str(x).strip() for x in rows[header_index]]
-    symbol_col = next(i for i,col in enumerate(header) if "SYMBOL" in col.upper() or "UNDERLYING" in col.upper())
-    expiry_cols = [(i,col) for i,col in enumerate(header) if i != symbol_col and _expiry_key(col)]
+    header = rows[header_index]
+    symbol_col = next(
+        (i for i, col in enumerate(header)
+         if "SYMBOL" in col.upper() or "UNDERLYING" in col.upper()), None
+    )
+    if symbol_col is None:
+        raise ValueError("NSE report format not recognized: symbol column missing")
+    expiry_cols = {
+        _key(col): i for i, col in enumerate(header)
+        if _key(col) and i != symbol_col
+    }
     if not expiry_cols:
         raise ValueError("NSE report has no expiry columns")
-    lots: dict[str,dict[str,int]] = {}
-    for row in rows[header_index+1:]:
-        if len(row) <= symbol_col: continue
+    result: dict[str, dict[str, int]] = {}
+    for row in rows[header_index + 1:]:
+        if len(row) <= symbol_col:
+            continue
         symbol = row[symbol_col].strip().upper()
-        if not symbol or symbol in {"SYMBOL","UNDERLYING"}: continue
-        contracts = {}
-        for index,expiry in expiry_cols:
-            if index >= len(row): continue
-            raw = row[index].replace(",","").strip()
-            if not raw: continue
-            try: numeric=float(raw); lot=int(numeric)
-            except ValueError: continue
-            if numeric == lot and lot > 0: contracts[expiry]=lot
-        if contracts: lots[symbol]=contracts
-    if not lots: raise ValueError("NSE report contains no valid positive lot sizes")
-    return [expiry for _,expiry in expiry_cols], lots
+        if not symbol or symbol in {"SYMBOL", "UNDERLYING"}:
+            continue
+        lots: dict[str, int] = {}
+        for expiry, col_index in expiry_cols.items():
+            if col_index >= len(row):
+                continue
+            raw = row[col_index].strip().replace(",", "")
+            if not raw or raw in {"-", "NA", "N/A"}:
+                continue
+            try:
+                number = float(raw)
+                value = int(number)
+                if number != value:
+                    continue
+            except ValueError:
+                continue
+            if 0 < value <= 1_000_000:
+                lots[expiry] = value
+        if lots:
+            result[symbol] = lots
+    if not result:
+        raise ValueError("NSE report contained no valid symbol/lot-size rows")
+    return result
+
 
 def parse_nse_lot_csv(content: str, symbol: str, expiry: str) -> int:
-    expiries,lots=_parse_report(content)
-    matched=next((key for key in expiries if _expiry_key(key)==_expiry_key(expiry)),None)
-    if matched is None: raise ValueError("requested expiry is not present in the latest NSE report")
-    try: return lots[symbol.strip().upper()][matched]
-    except KeyError as exc: raise ValueError("symbol/expiry has no permitted lot size in the NSE report") from exc
+    report = parse_nse_lot_report(content)
+    symbol_rows = report.get(symbol.strip().upper())
+    lot = symbol_rows.get(_key(expiry)) if symbol_rows else None
+    if not lot:
+        raise ValueError("symbol/expiry has no permitted lot size in the NSE report")
+    return lot
 
-def _download_nse_report() -> tuple[str,str]:
-    request=urllib.request.Request(NSE_LOT_CSV_URL,headers={"User-Agent":"Mozilla/5.0 BharatIntradayAI/1.0","Accept":"text/csv,*/*"})
-    with urllib.request.urlopen(request,timeout=15) as response:
-        if response.status != 200: raise RuntimeError("NSE lot-size report is unavailable")
-        data=response.read(5_000_000)
-    report=data.decode("utf-8-sig")
-    if not report.strip() or "<html" in report[:500].lower(): raise RuntimeError("NSE did not return a valid CSV report")
-    _parse_report(report)
-    return report,datetime.now(timezone.utc).isoformat()
 
-def _persist_snapshot(snapshot: dict[str,Any]) -> None:
+def _request(url: str, accept: str = "text/html,application/xhtml+xml,*/*") -> bytes:
+    request = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (compatible; BharatIntradayAI/1.0)",
+        "Accept": accept,
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": NSE_INFORMATION_URL,
+    })
+    with urllib.request.urlopen(request, timeout=20) as response:
+        if response.status != 200:
+            raise RuntimeError("NSE report request failed")
+        data = response.read(MAX_DOWNLOAD_BYTES + 1)
+    if not data or len(data) > MAX_DOWNLOAD_BYTES:
+        raise RuntimeError("NSE response is empty or exceeds the download safety limit")
+    return data
+
+
+def _download_nse_report() -> tuple[str, str, str]:
+    page = _request(NSE_INFORMATION_URL).decode("utf-8", errors="replace")
+    try:
+        report_url = discover_nse_lot_report_url(page)
+    except RuntimeError:
+        # NSE's older public page path may expose the same official download.
+        legacy = _request(NSE_LEGACY_INFORMATION_URL).decode("utf-8", errors="replace")
+        report_url = discover_nse_lot_report_url(legacy, NSE_LEGACY_INFORMATION_URL)
+    raw = _request(report_url, "text/csv,application/gzip,application/octet-stream,*/*")
+    if raw[:2] == b"\\x1f\\x8b":
+        raw = gzip.decompress(raw)
+    if raw[:2] == b"PK":
+        raise RuntimeError("NSE lot report returned an unsupported ZIP archive")
+    report = raw.decode("utf-8-sig", errors="strict")
+    if not report.strip() or "<html" in report[:500].lower():
+        raise RuntimeError("NSE did not return a valid CSV report")
+    # Parse before returning: HTML error pages or schema changes cannot overwrite a good snapshot.
+    parse_nse_lot_report(report)
+    return report, datetime.now(timezone.utc).isoformat(), report_url
+
+
+def _persist_snapshot(rows: dict[str, dict[str, int]], retrieved_at: str,
+                      sha256: str, report_url: str) -> None:
     from .learning_memory import save_record
-    save_record("nse_lot_snapshot",snapshot)
+    contract_count = sum(len(value) for value in rows.values())
+    snapshot = {
+        "source": "NSE_PERMITTED_LOT_SIZE_REPORT",
+        "source_url": report_url,
+        "retrieved_at": retrieved_at,
+        "sha256": sha256,
+        "symbol_count": len(rows),
+        "contract_lot_count": contract_count,
+        "rows": rows,
+    }
+    save_record("nse_lot_report", snapshot)
+    save_record("nse_lot_refresh", {
+        "status": "success", "source": snapshot["source"],
+        "source_url": report_url, "retrieved_at": retrieved_at,
+        "sha256": sha256, "symbol_count": len(rows),
+        "contract_lot_count": contract_count,
+    })
 
-def _public_snapshot(snapshot: dict[str,Any]) -> dict[str,Any]:
-    return {key:value for key,value in snapshot.items() if key!="lots"} | {"lots_preview":[{"symbol":symbol,"expiries":contracts} for symbol,contracts in list(snapshot.get("lots",{}).items())[:12]]}
 
-def refresh_nse_lot_sizes(*, force_refresh: bool=True) -> dict[str,Any]:
-    try:
-        report,retrieved_at=_download_nse_report()
-        expiries,lots=_parse_report(report)
-        snapshot={"source":NSE_LOT_CSV_URL,"source_name":"NSE Permitted Lot Sizes","retrieved_at":retrieved_at,
-          "retrieval_date_utc":retrieved_at[:10],"report_sha256":hashlib.sha256(report.encode("utf-8")).hexdigest(),
-          "expiries":expiries,"symbols_count":len(lots),"lots":lots,"status":"fresh","stale_after_seconds":STALE_AFTER_SECONDS}
-        _cache.update({"rows":report,"loaded_at":time.time(),"as_of":retrieved_at,"snapshot":snapshot})
-        _persist_snapshot(snapshot)
-        return {"status":"refreshed","snapshot":_public_snapshot(snapshot)}
-    except Exception as exc:
-        _cache.update({"rows":None,"loaded_at":0.0,"as_of":None,"snapshot":None})
-        return {"status":"unavailable","alert":"NSE_LOT_REPORT_REFRESH_FAILED",
-          "message":"Official NSE lot-size report could not be refreshed and validated. Derivative sizing remains blocked.",
-          "error_type":type(exc).__name__}
-
-def get_latest_nse_lot_status(*, now: datetime|None=None) -> dict[str,Any]:
+def latest_nse_lot_snapshot() -> dict[str, Any] | None:
     from .learning_memory import recent_records
-    current=now or datetime.now(timezone.utc)
-    if current.tzinfo is None: current=current.replace(tzinfo=timezone.utc)
-    records=recent_records("nse_lot_snapshot",limit=1)
-    snapshot=records[0]["payload"] if records else _cache.get("snapshot")
-    if not snapshot:
-        return {"status":"unavailable","stale":True,"alert":"NSE_LOT_REPORT_MISSING",
-          "message":"No validated NSE lot-size snapshot is stored. Derivative sizing is blocked.","source":NSE_LOT_CSV_URL}
-    try:
-        retrieved=datetime.fromisoformat(snapshot["retrieved_at"].replace("Z","+00:00"))
-        age=max(0,int((current-retrieved).total_seconds()))
-    except (KeyError,TypeError,ValueError): age=STALE_AFTER_SECONDS+1
-    stale=age>STALE_AFTER_SECONDS
-    return {"status":"stale" if stale else "fresh","stale":stale,
-      "alert":"NSE_LOT_REPORT_STALE" if stale else None,
-      "message":"NSE lot-size snapshot is stale; refresh before derivative sizing." if stale else None,
-      "retrieved_at":snapshot.get("retrieved_at"),"age_seconds":age,"stale_after_seconds":STALE_AFTER_SECONDS,
-      "symbols_count":snapshot.get("symbols_count",0),"expiries":snapshot.get("expiries",[]),
-      "source":NSE_LOT_CSV_URL,"report_sha256":snapshot.get("report_sha256")}
+    records = recent_records("nse_lot_report", limit=1)
+    if not records:
+        return None
+    payload = records[0].get("payload", {})
+    return payload if isinstance(payload, dict) else None
 
-def get_current_nse_lot_size(symbol: str, expiry: str, *, force_refresh: bool=False) -> dict[str,Any]:
-    now=time.time()
-    if force_refresh or _cache["rows"] is None or now-float(_cache["loaded_at"])>CACHE_TTL_SECONDS:
-        result=refresh_nse_lot_sizes(force_refresh=True)
-        if result["status"]!="refreshed": raise RuntimeError(result["message"])
-    lot=parse_nse_lot_csv(str(_cache["rows"]),symbol,expiry)
-    return {"symbol":symbol.upper(),"expiry":expiry,"lot_size":lot,"source":NSE_LOT_CSV_URL,
-      "source_name":"NSE Permitted Lot Sizes","retrieved_at":str(_cache["as_of"]),"cache_max_age_seconds":CACHE_TTL_SECONDS}
+
+def refresh_nse_lot_report(*, force: bool = True) -> dict[str, Any]:
+    """Download, parse, validate, fingerprint and persist a complete NSE snapshot."""
+    report, retrieved_at, report_url = _download_nse_report()
+    rows = parse_nse_lot_report(report)
+    digest = hashlib.sha256(report.encode("utf-8")).hexdigest()
+    _persist_snapshot(rows, retrieved_at, digest, report_url)
+    _cache.update({"rows": rows, "loaded_at": time.time(),
+                   "as_of": retrieved_at, "sha256": digest})
+    return {
+        "status": "success", "source": "NSE_PERMITTED_LOT_SIZE_REPORT",
+        "source_url": report_url, "retrieved_at": retrieved_at,
+        "sha256": digest, "symbol_count": len(rows),
+        "contract_lot_count": sum(len(value) for value in rows.values()),
+        "stored": True,
+    }
+
+
+def _load_snapshot() -> tuple[dict[str, dict[str, int]], str, str, str]:
+    now = time.time()
+    if _cache["rows"] is not None and now - float(_cache["loaded_at"]) <= CACHE_TTL_SECONDS:
+        return _cache["rows"], str(_cache["as_of"]), str(_cache["sha256"] or ""), NSE_INFORMATION_URL
+    snapshot = latest_nse_lot_snapshot()
+    if snapshot:
+        rows, retrieved_at = snapshot.get("rows"), snapshot.get("retrieved_at")
+        if isinstance(rows, dict) and retrieved_at:
+            _cache.update({"rows": rows, "loaded_at": now,
+                           "as_of": retrieved_at, "sha256": snapshot.get("sha256", "")})
+            return rows, str(retrieved_at), str(snapshot.get("sha256", "")), str(snapshot.get("source_url") or NSE_INFORMATION_URL)
+    raise RuntimeError("No NSE permitted-lot snapshot is stored; refresh is required")
+
+
+def nse_lot_report_status(*, now: datetime | None = None) -> dict[str, Any]:
+    snapshot = latest_nse_lot_snapshot()
+    retrieved_at = snapshot.get("retrieved_at") if snapshot else None
+    age_seconds = None
+    if retrieved_at:
+        try:
+            stamp = datetime.fromisoformat(str(retrieved_at).replace("Z", "+00:00"))
+            age_seconds = int(((now or datetime.now(timezone.utc)) - stamp).total_seconds())
+        except (ValueError, TypeError):
+            retrieved_at = None
+    stale = age_seconds is None or age_seconds < 0 or age_seconds > MAX_REPORT_AGE_SECONDS
+    return {
+        "status": "stale" if stale else "fresh",
+        "stale_alert": stale,
+        "retrieved_at": retrieved_at,
+        "age_seconds": age_seconds,
+        "max_age_seconds": MAX_REPORT_AGE_SECONDS,
+        "source_url": snapshot.get("source_url") if snapshot else NSE_INFORMATION_URL,
+        "symbol_count": snapshot.get("symbol_count", 0) if snapshot else 0,
+        "contract_lot_count": snapshot.get("contract_lot_count", 0) if snapshot else 0,
+        "sha256": snapshot.get("sha256") if snapshot else None,
+        "warning": "NSE lot-size snapshot is missing or stale. Risk Guardian blocks derivative sizing until a fresh official report is ingested." if stale else None,
+    }
+
+
+def get_current_nse_lot_size(symbol: str, expiry: str, *, force_refresh: bool = False) -> dict[str, Any]:
+    if force_refresh:
+        refresh_nse_lot_report()
+    try:
+        rows, retrieved_at, digest, report_url = _load_snapshot()
+    except Exception as exc:
+        raise RuntimeError("Current NSE permitted-lot report is not stored; derivative sizing is blocked until refresh succeeds") from exc
+    stamp = datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
+    age = (datetime.now(timezone.utc) - stamp).total_seconds()
+    if age < 0 or age > MAX_REPORT_AGE_SECONDS:
+        raise RuntimeError("NSE permitted-lot report is stale; refresh is required and derivative sizing is blocked")
+    symbol_rows = rows.get(symbol.strip().upper())
+    lot = symbol_rows.get(_key(expiry)) if isinstance(symbol_rows, dict) else None
+    if not lot:
+        raise RuntimeError("Requested symbol/expiry is not present in the latest NSE permitted-lot report")
+    return {
+        "symbol": symbol.upper(), "expiry": expiry, "lot_size": int(lot),
+        "source": report_url, "source_name": "NSE Permitted Lot Sizes",
+        "retrieved_at": retrieved_at, "sha256": digest,
+        "cache_max_age_seconds": CACHE_TTL_SECONDS,
+    }
+
 
 def clear_lot_cache() -> None:
-    _cache.update({"rows":None,"loaded_at":0.0,"as_of":None,"snapshot":None})
+    _cache.update({"rows": None, "loaded_at": 0.0, "as_of": None, "sha256": None})

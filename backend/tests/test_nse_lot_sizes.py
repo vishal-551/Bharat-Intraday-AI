@@ -182,3 +182,92 @@ def test_current_lot_lookup_uses_validated_official_report_and_reports_retrieval
     assert result["lot_size"] == 65
     assert result["source"] == nse.NSE_LOT_CSV_URL
     assert result["retrieved_at"] == "2026-12-25T03:00:00+00:00"
+
+
+from datetime import datetime, timedelta, timezone
+import gzip
+import hashlib
+import app.nse_lot_sizes as lots
+
+
+def test_discover_official_download_link_from_nse_contract_page():
+    page = '<a href="https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv">Permitted Lot Sizes (.csv)</a>'
+    assert lots.discover_nse_lot_report_url(page).endswith("/fo_mktlots.csv")
+
+
+def test_discovery_rejects_non_nse_hosts_and_missing_link():
+    with pytest.raises(RuntimeError, match="did not expose"):
+        lots.discover_nse_lot_report_url('<a href="https://evil.example/lots.csv">Permitted Lot Sizes</a>')
+
+
+def test_refresh_downloads_from_discovered_nse_link_and_persists_hashed_snapshot(monkeypatch):
+    page = '<a href="https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv">Permitted Lot Sizes (.csv)</a>'
+    csv_text = "SYMBOL,DEC-26,JAN-27\\nNIFTY,65,65\\nBANKNIFTY,30,30\\n"
+    calls = []
+    def fake_request(url, accept=None):
+        calls.append(url)
+        return page.encode() if "contract-information" in url else csv_text.encode()
+    saved = []
+    monkeypatch.setattr(lots, "_request", fake_request)
+    monkeypatch.setattr("app.learning_memory.save_record", lambda kind, payload: saved.append((kind, payload)) or {"stored": True})
+    result = lots.refresh_nse_lot_report()
+    assert result["status"] == "success"
+    assert result["symbol_count"] == 2
+    assert result["contract_lot_count"] == 4
+    assert calls[1].endswith("fo_mktlots.csv")
+    assert result["sha256"] == hashlib.sha256(csv_text.encode()).hexdigest()
+    assert any(kind == "nse_lot_report" for kind, _ in saved)
+    assert any(kind == "nse_lot_refresh" for kind, _ in saved)
+
+
+def test_download_supports_official_gzip_csv(monkeypatch):
+    page = '<a href="https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv.gz">Permitted Lot Sizes (.csv)</a>'
+    csv_text = "SYMBOL,DEC-26\\nNIFTY,65\\n"
+    payloads = [page.encode(), gzip.compress(csv_text.encode())]
+    monkeypatch.setattr(lots, "_request", lambda *args, **kwargs: payloads.pop(0))
+    report, _, url = lots._download_nse_report()
+    assert "fo_mktlots.csv.gz" in url
+    assert lots.parse_nse_lot_csv(report, "NIFTY", "DEC-26") == 65
+
+
+def test_failed_refresh_is_recorded_and_does_not_overwrite_snapshot(monkeypatch):
+    saved = []
+    monkeypatch.setattr("app.learning_memory.save_record", lambda kind, payload: saved.append((kind, payload)) or {"stored": True})
+    monkeypatch.setattr(lots, "_download_nse_report", lambda: (_ for _ in ()).throw(RuntimeError("network unavailable")))
+    with pytest.raises(RuntimeError, match="network unavailable"):
+        lots.refresh_nse_lot_report()
+    assert len(saved) == 1
+    assert saved[0][0] == "nse_lot_refresh"
+    assert saved[0][1]["status"] == "failed"
+    assert saved[0][1]["error_type"] == "RuntimeError"
+
+
+def test_lot_status_flags_missing_and_stale_snapshots(monkeypatch):
+    monkeypatch.setattr("app.learning_memory.recent_records", lambda kind, limit=1: [])
+    status = lots.nse_lot_report_status()
+    assert status["status"] == "stale"
+    assert status["stale_alert"] is True
+    assert status["warning"]
+
+
+def test_lot_status_reports_fresh_snapshot_and_last_failed_refresh(monkeypatch):
+    now = datetime.now(timezone.utc)
+    snapshot = {"retrieved_at": now.isoformat(), "symbol_count": 2, "contract_lot_count": 3, "sha256": "abc"}
+    def records(kind, limit=1):
+        if kind == "nse_lot_report":
+            return [{"payload": snapshot}]
+        if kind == "nse_lot_refresh":
+            return [{"payload": {"status": "failed", "attempted_at": now.isoformat()}}]
+        return []
+    monkeypatch.setattr("app.learning_memory.recent_records", records)
+    status = lots.nse_lot_report_status(now=now)
+    assert status["status"] == "fresh"
+    assert status["stale_alert"] is True
+    assert status["last_refresh_status"] == "failed"
+
+
+def test_get_current_lot_blocks_stale_snapshot_even_if_cached(monkeypatch):
+    stale = (datetime.now(timezone.utc) - timedelta(days=5)).isoformat()
+    monkeypatch.setattr(lots, "_load_snapshot", lambda: ({"NIFTY": {"DEC26": 65}}, stale, "hash", lots.NSE_INFORMATION_URL))
+    with pytest.raises(RuntimeError, match="stale"):
+        lots.get_current_nse_lot_size("NIFTY", "DEC-26")

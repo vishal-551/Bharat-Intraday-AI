@@ -127,3 +127,27 @@ def test_api_responses_include_baseline_browser_security_headers():
     assert response.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
     assert response.headers.get("permissions-policy") == "camera=(), microphone=(), geolocation=()"
     assert response.headers.get("cross-origin-resource-policy") == "cross-origin"
+
+def test_github_pages_origin_can_call_api_cross_origin():
+    response = client.options(
+        "/api/health",
+        headers={
+            "Origin": "https://vishal-551.github.io",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "https://vishal-551.github.io"
+    assert response.headers.get("cross-origin-resource-policy") == "cross-origin"
+
+
+def test_untrusted_origin_is_not_reflected_by_cors():
+    response = client.options(
+        "/api/health",
+        headers={
+            "Origin": "https://example.invalid",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 400
+    assert response.headers.get("access-control-allow-origin") is None

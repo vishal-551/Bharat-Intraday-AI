@@ -55,3 +55,9 @@ def test_event_classification_is_caveated():
     assert "central_bank_policy" in result["event_categories"]
     assert "inflation_and_growth" in result["event_categories"]
     assert "not a verified" in result["classification_note"]
+
+
+def test_event_classification_is_caveated():
+    result = _event_classification("RBI announces policy rate decision")
+    assert result["potential_market_relevance"] == "review_required"
+    assert "not a verified" in result["classification_note"]

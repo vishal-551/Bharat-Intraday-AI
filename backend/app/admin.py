@@ -12,6 +12,7 @@ from threading import Lock
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from .market_provider import feed
+from .nse_lot_sizes import get_latest_nse_lot_status, refresh_nse_lot_sizes
 from .learning_memory import (cleanup_admin_sessions, delete_admin_session, get_admin_session_expiry, ingest_daily_news, recent_records, save_record, storage_status, store_admin_session)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -163,6 +164,25 @@ def admin_learning_ingest(_: bool = Depends(require_admin)):
     _audit("learning_ingest", "success", {"items_seen": result.get("items_seen", 0), "new_items": result.get("new_items", 0), "duplicates": result.get("duplicates", 0)})
     return {"status": "completed", "result": result, "product_mode": "INFORMATION_ONLY"}
 
+
+
+@router.get("/nse-lot-sizes")
+def admin_nse_lot_status(_: bool = Depends(require_admin)):
+    """Show dated NSE lot ingestion state and stale-data alert without exposing secrets."""
+    return get_latest_nse_lot_status()
+
+
+@router.post("/nse-lot-sizes/refresh")
+def admin_refresh_nse_lot_sizes(_: bool = Depends(require_admin)):
+    """Manually refresh, validate and persist the official NSE permitted-lot CSV."""
+    result = refresh_nse_lot_sizes(force_refresh=True)
+    _audit("nse_lot_refresh", result.get("status", "unknown"), {
+        "alert": result.get("alert"),
+        "error_type": result.get("error_type"),
+    })
+    if result.get("status") != "refreshed":
+        raise HTTPException(status_code=503, detail=result.get("message", "NSE lot report refresh failed"))
+    return result
 
 
 @router.get("/activity")

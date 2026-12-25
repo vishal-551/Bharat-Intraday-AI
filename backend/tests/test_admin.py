@@ -11,34 +11,6 @@ from app import admin
 from app.main import app, require_admin
 
 
-def test_admin_requires_server_side_configuration(monkeypatch):
-    monkeypatch.delenv("ADMIN_USERNAME", raising=False)
-    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
-    with pytest.raises(HTTPException) as exc:
-        admin.require_admin(None)
-    assert exc.value.status_code == 503
-
-
-def test_admin_rejects_missing_and_invalid_credentials(monkeypatch):
-    monkeypatch.setenv("ADMIN_USERNAME", "operator")
-    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
-    with pytest.raises(HTTPException) as missing:
-        admin.require_admin(None)
-    assert missing.value.status_code == 401
-
-    wrong = SimpleNamespace(username="operator", password="wrong")
-    with pytest.raises(HTTPException) as invalid:
-        admin.require_admin(wrong)
-    assert invalid.value.status_code == 401
-
-
-def test_admin_accepts_valid_credentials(monkeypatch):
-    monkeypatch.setenv("ADMIN_USERNAME", "operator")
-    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
-    credentials = SimpleNamespace(username="operator", password="strong-test-secret")
-    assert admin.require_admin(credentials) is True
-
-
 def test_admin_status_never_returns_secret_values(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-secret")
     monkeypatch.setenv("OPENAI_MODEL", "test-model")
@@ -171,24 +143,6 @@ def test_public_learning_ingest_route_requires_admin_dependency():
 
 
 
-def test_admin_blocks_repeated_failed_attempts(monkeypatch):
-    from fastapi import Request
-    from app import admin
-    admin._failed_attempts.clear()
-    monkeypatch.setenv("ADMIN_USERNAME", "operator")
-    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
-    request = SimpleNamespace(client=SimpleNamespace(host="192.0.2.10"))
-    wrong = SimpleNamespace(username="operator", password="wrong")
-    for _ in range(5):
-        with pytest.raises(HTTPException) as exc:
-            admin.require_admin(wrong, request)
-        assert exc.value.status_code == 401
-    with pytest.raises(HTTPException) as blocked:
-        admin.require_admin(wrong, request)
-    assert blocked.value.status_code == 429
-    admin._failed_attempts.clear()
-
-
 def test_security_headers_disable_caching_for_private_api():
     import asyncio
     from app.main import add_security_headers
@@ -200,21 +154,6 @@ def test_security_headers_disable_caching_for_private_api():
     response = asyncio.run(add_security_headers(request, call_next))
     assert response.headers["Cache-Control"] == "no-store, max-age=0"
     assert response.headers["Strict-Transport-Security"].startswith("max-age=")
-
-
-def test_invalid_admin_credentials_are_rate_limited(monkeypatch):
-    monkeypatch.setenv("ADMIN_USERNAME", "operator")
-    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
-    admin._failed_attempts.clear()
-    invalid = SimpleNamespace(username="operator", password="wrong")
-    for _ in range(admin._BLOCK_AFTER_FAILURES):
-        with pytest.raises(HTTPException) as exc:
-            admin.require_admin(invalid)
-        assert exc.value.status_code == 401
-    with pytest.raises(HTTPException) as blocked:
-        admin.require_admin(invalid)
-    assert blocked.value.status_code == 429
-    admin._failed_attempts.clear()
 
 
 def test_readiness_requires_admin_and_returns_only_safe_service_labels(monkeypatch):
@@ -236,3 +175,56 @@ def test_readiness_requires_admin_and_returns_only_safe_service_labels(monkeypat
     assert "private-database-driver" not in serialized
     assert "mongodb" not in serialized.lower()
     assert "openai_key" not in serialized.lower()
+
+
+def test_admin_session_is_random_expires_and_can_be_revoked(monkeypatch):
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    admin._admin_sessions.clear()
+    client = TestClient(app)
+    login = client.post("/api/admin/session", json={
+        "username": "operator", "password": "strong-test-secret"
+    })
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    assert len(token) >= 48
+    assert login.json()["token_type"] == "Bearer"
+    assert client.get("/api/admin/status", headers={"Authorization": "Bearer " + token}).status_code == 200
+    logout = client.delete("/api/admin/session", headers={"Authorization": "Bearer " + token})
+    assert logout.status_code == 200
+    assert client.get("/api/admin/status", headers={"Authorization": "Bearer " + token}).status_code == 401
+
+
+def test_admin_session_expiry_is_enforced(monkeypatch):
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    admin._admin_sessions.clear()
+    client = TestClient(app)
+    login = client.post("/api/admin/session", json={
+        "username": "operator", "password": "strong-test-secret"
+    })
+    token = login.json()["access_token"]
+    admin._admin_sessions[token] = 1
+    response = client.get("/api/admin/status", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 401
+    assert token not in admin._admin_sessions
+
+
+def test_admin_login_throttles_invalid_credentials(monkeypatch):
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    admin._failed_attempts.clear()
+    client = TestClient(app)
+    for _ in range(admin._BLOCK_AFTER_FAILURES):
+        response = client.post("/api/admin/session", json={
+            "username": "operator", "password": "wrong"
+        })
+        assert response.status_code == 401
+    blocked = client.post("/api/admin/session", json={
+        "username": "operator", "password": "wrong"
+    })
+    assert blocked.status_code == 429
+    admin._failed_attempts.clear()

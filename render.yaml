@@ -21,6 +21,12 @@ services:
         value: bharat_intraday_ai
       - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6-luna
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
 
   - type: cron
     name: bharat-intraday-ai-daily-learning

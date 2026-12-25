@@ -18,7 +18,7 @@ from typing import Any
 NSE_LOT_CSV_URL = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
 NSE_INFORMATION_URL = "https://www.nseindia.com/static/products-services/equity-derivatives-contract-information"
 CACHE_TTL_SECONDS = 6 * 60 * 60
-MAX_REPORT_AGE_SECONDS = 36 * 60 * 60
+MAX_REPORT_AGE_SECONDS = 72 * 60 * 60
 _cache: dict[str, Any] = {"loaded_at": 0.0, "rows": None, "as_of": None, "sha256": None}
 
 

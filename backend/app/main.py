@@ -315,6 +315,31 @@ def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$
         "limitations": "This is a research packet, not a forecast or personalised trading recommendation. Free market data and headline categorisation are unverified."
     }
 
+@app.get("/api/agents/catalog")
+def specialist_agent_catalog():
+    from .agents import AGENT_CATALOG
+    return {"agents":AGENT_CATALOG,"count":len(AGENT_CATALOG),"mode":"research_only"}
+
+
+@app.get("/api/agents/run")
+def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):
+    """Run the explainable specialist research checklist team on current supplied context."""
+    from .agents import run_specialist_agents
+    snapshot=market()
+    technical=[]
+    for item in snapshot.get("indices",[]):
+        symbol=item.get("symbol")
+        if not symbol: continue
+        try:
+            bars=feed.history(symbol,timeframe)
+            technical.append(build_signal(symbol,pd.DataFrame(bars),timeframe) if len(bars)>=25 else {"symbol":symbol,"status":"insufficient_candles"})
+        except (RuntimeError,ValueError):
+            technical.append({"symbol":symbol,"status":"unavailable"})
+    news=get_briefing(None,30)
+    return run_specialist_agents(market=snapshot,technical=technical,news=news,
+        journal_insights=learning_insights(200),data_status=feed.status())
+
+
 @app.get("/api/research/briefing")
 def research_briefing(q:str|None=None,limit:int=25): return get_briefing(q,limit)
 @app.get("/api/knowledge/library")

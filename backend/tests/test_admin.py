@@ -236,3 +236,90 @@ def test_admin_login_throttles_invalid_credentials(monkeypatch):
     })
     assert blocked.status_code == 429
     admin._failed_attempts.clear()
+
+
+
+def test_sqlite_admin_sessions_are_shared_across_connections_and_cleanup_expired(monkeypatch, tmp_path):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from app import learning_memory
+
+    monkeypatch.setenv("LEARNING_DB_PATH", str(tmp_path / "shared-admin.sqlite3"))
+    monkeypatch.setattr(learning_memory, "_mongo", lambda: None)
+    expiry = time.time() + 600
+    hashes = [f"session-digest-{index}" for index in range(12)]
+
+    # Separate calls open separate SQLite connections, as independent workers do.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(lambda value: learning_memory.store_admin_session(value, expiry), hashes))
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(learning_memory.get_admin_session_expiry, hashes))
+    assert results == [expiry] * len(hashes)
+
+    learning_memory.store_admin_session("expired-session", time.time() - 10)
+    removed = learning_memory.cleanup_admin_sessions()
+    assert removed == 1
+    assert learning_memory.get_admin_session_expiry("expired-session") is None
+    assert learning_memory.get_admin_session_expiry(hashes[0]) == expiry
+
+
+def test_mongodb_admin_session_storage_uses_digest_and_ttl_index(monkeypatch):
+    from datetime import datetime, timezone
+    from app import learning_memory
+
+    class Collection:
+        def __init__(self):
+            self.indexes = []
+            self.documents = {}
+        def create_index(self, field, **kwargs):
+            self.indexes.append((field, kwargs))
+        def update_one(self, query, update, upsert=False):
+            self.documents[query["_id"]] = update["$set"]["expires_at"]
+        def find_one(self, query, projection=None):
+            expiry = self.documents.get(query["_id"])
+            return {"expires_at": expiry} if expiry else None
+        def delete_one(self, query):
+            existed = query["_id"] in self.documents
+            self.documents.pop(query["_id"], None)
+            return SimpleNamespace(deleted_count=int(existed))
+        def delete_many(self, query):
+            cutoff = query["expires_at"]["$lte"]
+            expired = [key for key, value in self.documents.items() if value <= cutoff]
+            for key in expired:
+                self.documents.pop(key)
+            return SimpleNamespace(deleted_count=len(expired))
+
+    collection = Collection()
+    db = SimpleNamespace(admin_sessions=collection)
+    monkeypatch.setattr(learning_memory, "_mongo", lambda: db)
+    expiry = time.time() + 300
+    digest = "sha256-token-digest-only"
+    learning_memory.store_admin_session(digest, expiry)
+    assert collection.indexes == [("expires_at", {"expireAfterSeconds": 0})]
+    assert digest in collection.documents
+    assert isinstance(collection.documents[digest], datetime)
+    assert abs(learning_memory.get_admin_session_expiry(digest) - expiry) < 0.01
+    assert learning_memory.delete_admin_session(digest) is True
+    assert learning_memory.get_admin_session_expiry(digest) is None
+
+
+def test_admin_session_cleanup_handles_mongodb_expiry(monkeypatch):
+    from datetime import datetime, timezone
+    from app import learning_memory
+
+    class Collection:
+        def __init__(self):
+            self.documents = {"expired": datetime.fromtimestamp(100, timezone.utc),
+                              "active": datetime.fromtimestamp(500, timezone.utc)}
+        def delete_many(self, query):
+            cutoff = query["expires_at"]["$lte"]
+            expired = [key for key, value in self.documents.items() if value <= cutoff]
+            for key in expired:
+                self.documents.pop(key)
+            return SimpleNamespace(deleted_count=len(expired))
+
+    collection = Collection()
+    monkeypatch.setattr(learning_memory, "_mongo", lambda: SimpleNamespace(admin_sessions=collection))
+    assert learning_memory.cleanup_admin_sessions(now=200) == 1
+    assert set(collection.documents) == {"active"}

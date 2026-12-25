@@ -8,9 +8,12 @@ import re
 import feedparser
 
 FEEDS = [
-    ("Google News · India markets", "https://news.google.com/rss/search?q=India+stock+market+NIFTY+when:2d&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("Google News · RBI", "https://news.google.com/rss/search?q=RBI+India+economy+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
-    ("Google News · Global markets", "https://news.google.com/rss/search?q=US+markets+Federal+Reserve+oil+when:2d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("Google News · India markets", "https://news.google.com/rss/search?q=India+stock+market+NIFTY+SENSEX+when:2d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("Google News · RBI and Indian economy", "https://news.google.com/rss/search?q=RBI+India+inflation+GDP+monetary+policy+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("Google News · FII and DII flows", "https://news.google.com/rss/search?q=India+FII+DII+flows+institutional+investors+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("Google News · Indian companies and results", "https://news.google.com/rss/search?q=India+NSE+BSE+earnings+results+corporate+announcements+when:2d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("Google News · SEBI and regulation", "https://news.google.com/rss/search?q=SEBI+India+market+regulation+when:7d&hl=en-IN&gl=IN&ceid=IN:en"),
+    ("Google News · Global markets and macro", "https://news.google.com/rss/search?q=US+markets+Federal+Reserve+China+oil+geopolitics+when:2d&hl=en-IN&gl=IN&ceid=IN:en"),
 ]
 POSITIVE = {"growth","profit","surge","gain","record","strong","beats","upgrade","inflow","easing","recovery","rally","rises","positive"}
 NEGATIVE = {"fall","drop","loss","crash","weak","misses","downgrade","outflow","inflation","war","crisis","selloff","decline","cuts","negative"}

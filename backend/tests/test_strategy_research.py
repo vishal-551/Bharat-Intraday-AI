@@ -61,3 +61,15 @@ def test_event_classification_is_caveated():
     result = _event_classification("RBI announces policy rate decision")
     assert result["potential_market_relevance"] == "review_required"
     assert "not a verified" in result["classification_note"]
+
+
+def test_backtest_supports_rsi_baseline_and_buy_hold_benchmark():
+    rows = []
+    for i in range(100):
+        close = 100 + 8 * __import__("math").sin(i / 5)
+        rows.append({"open": close, "high": close + 0.8, "low": close - 0.8,
+                     "close": close, "volume": 1000})
+    result = run_backtest(pd.DataFrame(rows), strategy="rsi_reversion")
+    assert result["strategy_id"] == "rsi_reversion"
+    assert "buy_and_hold_return_pct" in result
+    assert "RSI 14 mean reversion" in result["strategy"]

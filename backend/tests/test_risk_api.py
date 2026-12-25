@@ -157,3 +157,45 @@ def test_india_budget_api_blocks_derivative_if_nse_lot_metadata_is_missing():
     assert response.status_code == 200
     assert response.json()["overall_status"] == "BLOCK"
     assert response.json()["budget"]["suggested_quantity"] == 0
+
+
+def test_india_budget_api_uses_current_nse_lot_lookup_for_derivatives(monkeypatch):
+    import app.main as main_module
+    monkeypatch.setattr(main_module, "get_current_nse_lot_size", lambda symbol, expiry: {
+        "symbol": symbol, "expiry": expiry, "lot_size": 50,
+        "source": "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv",
+        "source_name": "NSE Permitted Lot Sizes",
+        "retrieved_at": "2026-12-25T08:00:00+00:00",
+        "cache_max_age_seconds": 21600,
+    })
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "NIFTY", "product_type": "FUTURES", "side": "LONG",
+        "capital": 10000000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 50, "entry": 25000, "stop": 24900,
+        "expiry": "DEC-26", "data_fresh": True, "source_verified": True,
+        "market_session": "OPEN",
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result["nse_lot_lookup"]["lot_size"] == 50
+    assert result["budget"]["lot_size"] == 50
+    assert result["budget"]["suggested_quantity"] % 50 == 0
+    assert result["risk_guardian"]["verdict"] == "PASS"
+
+
+def test_india_budget_api_blocks_derivatives_without_expiry_or_current_nse_lot(monkeypatch):
+    import app.main as main_module
+    def unavailable(symbol, expiry):
+        raise RuntimeError("Current NSE permitted-lot report could not be verified")
+    monkeypatch.setattr(main_module, "get_current_nse_lot_size", unavailable)
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "NIFTY", "product_type": "OPTIONS", "side": "LONG",
+        "capital": 1000000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 50, "entry": 250, "stop": 245,
+        "expiry": "DEC-26", "data_fresh": True, "source_verified": True,
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result["overall_status"] == "BLOCK"
+    assert result["budget"]["suggested_quantity"] == 0
+    assert result["risk_guardian"]["verdict"] == "BLOCK"

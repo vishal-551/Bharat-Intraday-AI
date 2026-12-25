@@ -42,7 +42,7 @@ class FreeMarketFeed:
             "symbols": list(SYMBOLS),
             "last_error": self.last_error,
             "data_quality": "May be delayed, rate-limited or unavailable; not exchange-grade",
-            "execution_mode": "PAPER_ONLY",
+            "product_mode": "INFORMATION_ONLY",
         }
 
     def history(self, symbol: str, interval: str = "5m"):

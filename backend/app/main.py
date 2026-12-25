@@ -164,6 +164,35 @@ def risk_position_size(
     }
 
 
+@app.get("/api/risk/reward")
+def risk_reward(
+    entry: float = Query(gt=0),
+    stop: float = Query(gt=0),
+    target: float = Query(gt=0),
+    direction: str = Query(default="long", pattern="^(long|short)$"),
+):
+    """Calculate hypothetical price-distance reward/risk; not a trade recommendation."""
+    if direction == "long":
+        if not stop < entry < target:
+            raise HTTPException(422, "For long calculations, stop must be below entry and target above entry")
+        risk_distance = entry - stop
+        reward_distance = target - entry
+    else:
+        if not target < entry < stop:
+            raise HTTPException(422, "For short calculations, target must be below entry and stop above entry")
+        risk_distance = stop - entry
+        reward_distance = entry - target
+    ratio = reward_distance / risk_distance
+    return {
+        "direction": direction,
+        "risk_per_unit": round(risk_distance, 4),
+        "potential_reward_per_unit": round(reward_distance, 4),
+        "reward_risk_ratio": round(ratio, 4),
+        "break_even_win_rate_pct_before_costs": round(100 / (1 + ratio), 2),
+        "warning": "Hypothetical price-distance arithmetic only. Excludes costs, slippage, gaps and execution uncertainty; not a forecast or trade recommendation."
+    }
+
+
 @app.get("/api/agent/briefing")
 def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):
     """One-run research packet combining market, technical, news and journal context."""

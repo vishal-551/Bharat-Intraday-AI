@@ -199,3 +199,22 @@ def test_india_budget_api_blocks_derivatives_without_expiry_or_current_nse_lot(m
     assert result["overall_status"] == "BLOCK"
     assert result["budget"]["suggested_quantity"] == 0
     assert result["risk_guardian"]["verdict"] == "BLOCK"
+
+
+def test_india_budget_api_blocks_when_automatically_retrieved_nse_report_is_stale(monkeypatch):
+    import app.main as main_module
+    def stale_lookup(symbol, expiry):
+        raise RuntimeError("NSE permitted-lot report is stale; refresh is required")
+    monkeypatch.setattr(main_module, "get_current_nse_lot_size", stale_lookup)
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "NIFTY", "product_type": "FUTURES", "side": "LONG",
+        "capital": 10000000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 50, "entry": 25000, "stop": 24900,
+        "expiry": "DEC-26", "data_fresh": True, "source_verified": True,
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result["overall_status"] == "BLOCK"
+    assert result["risk_guardian"]["verdict"] == "BLOCK"
+    assert result["budget"]["suggested_quantity"] == 0
+    assert "stale" in result["nse_lot_lookup"]["reason"]

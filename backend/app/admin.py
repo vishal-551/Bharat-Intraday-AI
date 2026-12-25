@@ -195,7 +195,8 @@ def admin_refresh_nse_lot_report(_: bool = Depends(require_admin)):
         "contract_lot_count": result.get("contract_lot_count"),
         "sha256": result.get("sha256"),
     })
-    return {"refresh": result, "report_status": nse_lot_report_status()}
+    from .nse_lot_sizes import nse_lot_report_status as current_report_status
+    return {"refresh": result, "report_status": current_report_status()}
 
 
 @router.get("/activity")

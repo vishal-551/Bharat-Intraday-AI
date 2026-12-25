@@ -114,3 +114,35 @@ footer{border-color:rgba(57,231,255,.16)}
 .install-help small{display:block;color:#a9c2d5;font-size:11px;line-height:1.55}
 .install-help button{flex:0 0 auto;min-height:36px;padding:7px 12px}
 @media(max-width:600px){.install-help{flex-direction:column}.install-help button{width:100%}}
+
+
+/* Mobile market dashboard, quick watchlist and browser alerts */
+.market-toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:14px 0;padding:14px;border:1px solid #263950;border-radius:14px;background:#0b1a2b}
+.market-toolbar strong,.market-alert-panel strong{font-size:14px;color:#e8f7ff}
+.quick-watchlist{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.quick-watchlist button,.market-refresh-meta button{min-height:38px;padding:8px 12px;border:1px solid #2b4961;border-radius:9px;background:#12283b;color:#cfe5f4}
+.quick-watchlist button.selected{border-color:#20d6c2;background:rgba(32,214,194,.13);color:#b9ffdf}
+.market-refresh-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#9bb1c4;font-size:11px}
+.market-cards article{min-width:0}
+.market-card.focused{border-color:rgba(32,214,194,.6);box-shadow:inset 0 0 0 1px rgba(32,214,194,.16)}
+.market-symbol{display:inline-flex;min-height:32px;padding:4px 0;border:0;background:transparent;color:#9dc9e7;text-align:left;font-size:12px;font-weight:700}
+.market-alert-panel{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px;padding:14px;border:1px solid #263950;border-radius:14px;background:#0b1a2b}
+.market-alert-panel>div{flex:1 1 220px}
+.market-alert-panel p{margin:5px 0 0;color:#9bb1c4;font-size:11px;line-height:1.5}
+.market-alert-panel label{width:110px;font-size:11px;color:#a9c2d5}
+.market-alert-panel input{margin-top:5px;min-height:38px}
+.market-alert-panel>button{min-height:40px}
+.market-alert-panel>small{flex-basis:100%;color:#9bb1c4;font-size:11px}
+@media(max-width:600px){
+ .market-toolbar{align-items:stretch;flex-direction:column;padding:12px}
+ .quick-watchlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-watchlist button{width:100%;font-size:11px}
+ .market-refresh-meta{justify-content:space-between}
+ .market-refresh-meta button{flex:1}
+ .market-alert-panel{align-items:stretch;flex-direction:column}
+ .market-alert-panel label{width:100%}
+ .market-alert-panel>button{width:100%}
+ .market-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .market-cards article{padding:12px}
+ .market-cards article strong{font-size:18px}
+}

@@ -25,7 +25,7 @@ def health():
     return {"status":"ok","product_mode":"INFORMATION_ONLY","timezone":"Asia/Kolkata","market_data":"FREE_UNOFFICIAL"}
 @app.get("/api/market-data/status")
 def market_data_status(): return feed.status()
-@app.post("/api/market-data/refresh")
+@app.post("/api/market-data/refresh", dependencies=[Depends(require_admin)])
 def refresh_market_data():
     rows=feed.snapshot()
     return {"status":feed.status(),"market":rows}

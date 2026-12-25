@@ -12,7 +12,7 @@ from threading import Lock
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from .market_provider import feed
-from .nse_lot_sizes import nse_lot_report_status, refresh_nse_lot_report
+from .nse_lot_sizes import refresh_nse_lot_report
 from .learning_memory import (cleanup_admin_sessions, delete_admin_session, get_admin_session_expiry, ingest_daily_news, recent_records, save_record, storage_status, store_admin_session)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -124,6 +124,7 @@ def admin_status(_: bool = Depends(admin_session_dependency)):
     """Return only user-facing operational readiness; keep provider and storage configuration private."""
     market = feed.status()
     memory = storage_status()
+    from .nse_lot_sizes import nse_lot_report_status
     nse_lots = nse_lot_report_status()
     ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     return {

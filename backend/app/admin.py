@@ -73,6 +73,7 @@ def admin_refresh_market_data(_: bool = Depends(require_admin)):
     try:
         rows = feed.snapshot()
     except Exception as exc:
+        _audit("market_data_refresh", "failed", {"error": str(exc)[:180]})
         raise HTTPException(status_code=503, detail=f"Market data refresh failed: {str(exc)[:180]}")
     _audit("market_data_refresh", "success", {"symbols_returned": len(rows)})
     return {"status": feed.status(), "market": rows, "product_mode": "INFORMATION_ONLY"}
@@ -85,6 +86,7 @@ def admin_learning_ingest(_: bool = Depends(require_admin)):
     try:
         result = ingest_daily_news()
     except Exception as exc:
+        _audit("learning_ingest", "failed", {"error": str(exc)[:180]})
         raise HTTPException(status_code=503, detail=f"Learning ingestion failed: {str(exc)[:180]}")
     _audit("learning_ingest", "success", {"items_seen": result.get("items_seen", 0), "new_items": result.get("new_items", 0), "duplicates": result.get("duplicates", 0)})
     return {"status": "completed", "result": result, "product_mode": "INFORMATION_ONLY"}

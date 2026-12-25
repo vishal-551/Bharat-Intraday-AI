@@ -196,3 +196,50 @@ def admin_refresh_nse_lot_report(_: bool = Depends(require_admin)):
         "sha256": result.get("sha256"),
     })
     return {"refresh": result, "report_status": nse_lot_report_status()}
+
+
+@router.get("/activity")
+def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
+    """Return bounded audit records without credentials or secret values."""
+    bounded_limit = max(1, min(int(limit), 100))
+    return {"records": recent_records("admin_audit", bounded_limit),
+            "limit": bounded_limit, "product_mode": "INFORMATION_ONLY"}
+
+
+@router.get("/agent-health")
+def admin_agent_health(_: bool = Depends(require_admin)):
+    """Return user-facing operational health without exposing backend configuration."""
+    market = feed.status()
+    memory = storage_status()
+    ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    checks = {
+        "market_data": {
+            "ok": bool(market.get("connected")) and bool(market.get("fresh")),
+            "state": "available" if market.get("connected") and market.get("fresh") else "needs_attention",
+        },
+        "ai_research": {
+            "ok": ai_configured,
+            "state": "configured_unverified" if ai_configured else "limited_mode",
+        },
+        "saved_research": {
+            "ok": bool(memory.get("persistent_store_connected")),
+            "state": "available" if memory.get("persistent_store_connected") else "limited_mode",
+        },
+    }
+    lot_status = nse_lot_report_status()
+    checks["nse_lot_sizes"] = {
+        "ok": not lot_status["stale_alert"],
+        "state": lot_status["status"],
+    }
+    return {
+        "mode": "INFORMATION_ONLY",
+        "overall_state": "operational" if all(x["ok"] for x in checks.values()) else "needs_attention",
+        "checks": checks,
+        "limitations": [
+            "AI configuration presence does not verify a successful AI request.",
+            "Market data may be unofficial, delayed or unavailable.",
+            "Local fallback storage may not persist on ephemeral hosting.",
+            "NSE derivative sizing is blocked when the official lot report is missing or stale.",
+            "No broker connection or trade execution is available.",
+        ],
+    }

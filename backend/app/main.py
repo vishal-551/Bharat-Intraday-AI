@@ -8,6 +8,7 @@ from .strategy import build_signal
 from .risk import position_size, aggregate_portfolio_risk
 from .india_risk import evaluate_india_trade_proposal
 from .india_budget import calculate_india_budget
+from .nse_lot_sizes import get_current_nse_lot_size
 from .backtesting import run_backtest, run_walk_forward, compare_strategies, parameter_sensitivity, monte_carlo_trade_sequences
 from .research import get_briefing
 from .knowledge import library, psychology
@@ -370,6 +371,7 @@ class IndiaBudgetRequest(BaseModel):
     realized_daily_loss: float = Field(default=0, ge=0, le=1000000000)
     open_stop_risk: float = Field(default=0, ge=0, le=1000000000)
     lot_size: int | None = Field(default=None, gt=0, le=1000000)
+    expiry: str | None = Field(default=None, min_length=3, max_length=12)
     lot_size_as_of: str | None = None
     lot_size_source: str | None = None
     data_fresh: bool = False
@@ -381,7 +383,27 @@ class IndiaBudgetRequest(BaseModel):
 
 @app.post("/api/risk/india/budget")
 def india_budget_manager(payload: IndiaBudgetRequest):
-    """Build INR position budget, then submit the proposed size to Risk Guardian."""
+    """Build INR position budget, resolve live NSE lots for F&O, then run Risk Guardian."""
+    lot_size = payload.lot_size
+    lot_size_as_of = payload.lot_size_as_of
+    lot_size_source = payload.lot_size_source
+    lot_lookup = None
+    if payload.product_type.upper() in {"FUTURES", "OPTIONS"}:
+        if not payload.expiry:
+            lot_size = None
+            lot_size_as_of = None
+            lot_size_source = None
+        else:
+            try:
+                lot_lookup = get_current_nse_lot_size(payload.symbol, payload.expiry)
+                lot_size = lot_lookup["lot_size"]
+                lot_size_as_of = lot_lookup["retrieved_at"][:10]
+                lot_size_source = "NSE_PERMITTED_LOT_SIZE_REPORT"
+            except (RuntimeError, ValueError) as exc:
+                lot_size = None
+                lot_size_as_of = None
+                lot_size_source = None
+                lot_lookup = {"status": "unavailable", "reason": str(exc)}
     try:
         budget = calculate_india_budget(
             capital=payload.capital,
@@ -391,9 +413,9 @@ def india_budget_manager(payload: IndiaBudgetRequest):
             entry=payload.entry,
             stop=payload.stop,
             product_type=payload.product_type,
-            lot_size=payload.lot_size,
-            lot_size_as_of=payload.lot_size_as_of,
-            lot_size_source=payload.lot_size_source,
+            lot_size=lot_size,
+            lot_size_as_of=lot_size_as_of,
+            lot_size_source=lot_size_source,
             existing_gross_exposure=payload.existing_gross_exposure,
         )
     except ValueError as exc:
@@ -408,6 +430,7 @@ def india_budget_manager(payload: IndiaBudgetRequest):
                 "mode": "RESEARCH_ONLY_NO_ORDER_EXECUTION",
             },
             "overall_status": "BLOCK",
+            "nse_lot_lookup": lot_lookup,
         }
 
     proposal = {
@@ -441,6 +464,7 @@ def india_budget_manager(payload: IndiaBudgetRequest):
         "budget": budget,
         "risk_guardian": guardian,
         "overall_status": "PASS" if guardian["verdict"] == "PASS" else "BLOCK",
+        "nse_lot_lookup": lot_lookup,
         "disclaimer": "Budget arithmetic and Risk Guardian checks are research-only. PASS is not broker approval or an instruction to trade.",
     }
 

@@ -12,7 +12,7 @@ services:
       - key: PRODUCT_MODE
         value: INFORMATION_ONLY
       - key: MARKET_DATA_PROVIDER
-        value: yahoo_free
+        value: truedata
       - key: CORS_ORIGINS
         value: https://vishal-551.github.io,http://localhost:5173,http://127.0.0.1:5173
       - key: MONGODB_URI

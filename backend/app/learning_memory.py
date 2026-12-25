@@ -57,7 +57,12 @@ def _sqlite():
     path = Path(os.getenv("LEARNING_DB_PATH", "./data/learning_memory.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=30)
+    # WAL allows multiple backend workers/processes to read while another writes.
+    # The configured LEARNING_DB_PATH must point to the same durable local volume
+    # for every worker; use MongoDB Atlas when workers run on separate hosts.
     db.execute('PRAGMA busy_timeout=30000')
+    db.execute('PRAGMA journal_mode=WAL')
+    db.execute('PRAGMA synchronous=NORMAL')
     db.execute("""CREATE TABLE IF NOT EXISTS records (
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL,
         payload TEXT NOT NULL, user_id TEXT)""")

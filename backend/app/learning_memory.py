@@ -49,7 +49,7 @@ def storage_status():
     configured = bool(os.getenv("MONGODB_URI", "").strip())
     return {"storage": "sqlite_local", "persistent_store_configured": configured,
             "persistent_store_connected": False, "fallback_active": True,
-            "error": _mongo_error,
+            "error": _mongo_error.split(":", 1)[0] if _mongo_error else None,
             "warning": "SQLite is not durable on ephemeral hosting. MongoDB Atlas is not currently reachable."}
 
 def _sqlite():

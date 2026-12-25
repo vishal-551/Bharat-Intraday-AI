@@ -61,3 +61,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--neon-cya
 .chart-toggles button.selected{border-color:var(--neon-green);color:var(--neon-green);box-shadow:0 0 12px rgba(84,255,180,.12)}
 footer{border-color:rgba(57,231,255,.16)}
 @media(max-width:1100px){aside{box-shadow:0 8px 24px rgba(0,0,0,.25);border-bottom-color:rgba(57,231,255,.20)}}
+
+
+/* Admin activity audit */
+.activity-list{display:flex;flex-direction:column;gap:8px;margin:8px 0 14px}
+.activity-row{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid rgba(57,231,255,.16);border-radius:9px;background:rgba(7,17,31,.62);min-width:0}
+.activity-row b{color:#c9fbff;text-transform:capitalize}
+.activity-row span,.activity-row small{color:#91a6bd;overflow-wrap:anywhere}
+.activity-row small{font-family:ui-monospace,monospace;font-size:11px}

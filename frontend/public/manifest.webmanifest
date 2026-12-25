@@ -10,6 +10,7 @@
   "background_color": "#07111f",
   "theme_color": "#07111f",
   "categories": ["finance", "productivity", "education"],
+  "prefer_related_applications": false,
   "icons": [
     {"src": "/Bharat-Intraday-AI/icons/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
   ]

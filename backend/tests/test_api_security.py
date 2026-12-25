@@ -118,3 +118,12 @@ def test_admin_activity_rejects_missing_server_configuration(monkeypatch):
     response = client.get("/api/admin/activity")
     assert response.status_code == 503
     assert "not configured" in response.json()["detail"].lower()
+
+def test_api_responses_include_baseline_browser_security_headers():
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.headers.get("x-content-type-options") == "nosniff"
+    assert response.headers.get("x-frame-options") == "DENY"
+    assert response.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert response.headers.get("permissions-policy") == "camera=(), microphone=(), geolocation=()"
+    assert response.headers.get("cross-origin-resource-policy") == "same-site"

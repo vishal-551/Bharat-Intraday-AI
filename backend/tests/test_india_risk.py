@@ -91,3 +91,102 @@ def test_exposure_cap_and_invalid_stop_direction_are_blocked():
     result = evaluate_india_trade_proposal(proposal, account, {}, context)
     assert result["verdict"] == "BLOCK"
     assert any("LONG stop" in reason for reason in result["reasons"])
+
+
+from datetime import date, timedelta
+from app.india_budget import calculate_india_budget, validate_nse_lot_metadata
+
+
+def test_cash_budget_reserves_cash_buffer_and_applies_three_quantity_caps():
+    result = calculate_india_budget(
+        capital=100000, risk_percent=1, cash_buffer_percent=20,
+        max_position_exposure_percent=25, entry=250, stop=245,
+        product_type="CASH",
+    )
+    assert result["status"] == "CALCULATED"
+    assert result["risk_budget_inr"] == 1000
+    assert result["cash_reserve_inr"] == 20000
+    assert result["deployable_capital_inr"] == 80000
+    assert result["suggested_quantity"] == 200
+    assert result["position_value_inr"] == 50000
+    assert result["estimated_stop_risk_inr"] == 1000
+
+
+def test_cash_buffer_can_be_the_binding_limit():
+    result = calculate_india_budget(
+        capital=100000, risk_percent=10, cash_buffer_percent=50,
+        max_position_exposure_percent=100, entry=100, stop=99,
+    )
+    assert result["suggested_quantity"] == 500
+    assert "deployable_capital_after_cash_buffer" in result["binding_limits"]
+
+
+def test_max_position_exposure_accounts_for_existing_exposure():
+    result = calculate_india_budget(
+        capital=100000, risk_percent=10, cash_buffer_percent=0,
+        max_position_exposure_percent=25, entry=100, stop=99,
+        existing_gross_exposure=20000,
+    )
+    assert result["remaining_exposure_capacity_inr"] == 5000
+    assert result["suggested_quantity"] == 50
+
+
+def test_derivative_budget_requires_fresh_official_nse_lot_metadata_and_rounds_to_lots():
+    today = date.today()
+    result = calculate_india_budget(
+        capital=1000000, risk_percent=1, cash_buffer_percent=20,
+        max_position_exposure_percent=50, entry=25000, stop=24900,
+        product_type="FUTURES", lot_size=50,
+        lot_size_as_of=today.isoformat(),
+        lot_size_source="NSE_PERMITTED_LOT_SIZE_REPORT", today=today,
+    )
+    assert result["status"] == "CALCULATED"
+    assert result["suggested_quantity"] == 100
+    assert result["suggested_lots"] == 2
+    assert result["lot_metadata"]["valid"] is True
+
+
+def test_stale_or_unverified_nse_lot_metadata_blocks_derivative_budget():
+    today = date.today()
+    result = calculate_india_budget(
+        capital=1000000, risk_percent=1, cash_buffer_percent=20,
+        max_position_exposure_percent=50, entry=25000, stop=24900,
+        product_type="OPTIONS", lot_size=50,
+        lot_size_as_of=(today - timedelta(days=8)).isoformat(),
+        lot_size_source="UNVERIFIED_BLOG", today=today,
+    )
+    assert result["status"] == "BLOCK"
+    assert result["suggested_quantity"] == 0
+    assert result["lot_metadata"]["valid"] is False
+
+
+def test_derivative_quantity_is_floored_to_whole_lots():
+    today = date.today()
+    result = calculate_india_budget(
+        capital=100000, risk_percent=1, cash_buffer_percent=10,
+        max_position_exposure_percent=50, entry=1000, stop=990,
+        product_type="FUTURES", lot_size=75,
+        lot_size_as_of=today.isoformat(),
+        lot_size_source="NSE_PERMITTED_LOT_SIZE_REPORT", today=today,
+    )
+    assert result["suggested_quantity"] == 75
+    assert result["suggested_lots"] == 1
+
+
+def test_lot_metadata_rejects_future_dates():
+    today = date.today()
+    result = validate_nse_lot_metadata(
+        lot_size=50, as_of=(today + timedelta(days=1)).isoformat(),
+        source="NSE_PERMITTED_LOT_SIZE_REPORT", today=today,
+    )
+    assert result["valid"] is False
+    assert any("future" in error for error in result["errors"])
+
+
+def test_budget_rejects_invalid_buffer_and_risk_values():
+    import pytest
+    with pytest.raises(ValueError):
+        calculate_india_budget(
+            capital=100000, risk_percent=1, cash_buffer_percent=100,
+            max_position_exposure_percent=25, entry=250, stop=245,
+        )

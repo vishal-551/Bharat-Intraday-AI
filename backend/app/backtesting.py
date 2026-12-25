@@ -52,7 +52,7 @@ def _regime(d: pd.DataFrame, strategy: str):
         regime=pd.Series(0,index=d.index)
         regime.loc[d.rsi14<=30]=1
         regime.loc[d.rsi14>=70]=-1
-        return regime,{"method":"RSI 14 threshold baseline","volume_confirmed_bars":0}
+        return regime,{"method":"RSI 14 mean reversion threshold baseline","volume_confirmed_bars":0}
     if strategy!="indicator_confluence": raise ValueError("Unknown strategy")
     bullish=(d.ema9>d.ema20).astype(int)+(close>d.vwap).astype(int)+(d.rsi14>55).astype(int)+(macd>macd_signal).astype(int)+(adx>=20).astype(int)+(pdi>mdi).astype(int)
     bearish=(d.ema9<d.ema20).astype(int)+(close<d.vwap).astype(int)+(d.rsi14<45).astype(int)+(macd<macd_signal).astype(int)+(adx>=20).astype(int)+(mdi>pdi).astype(int)
@@ -120,4 +120,4 @@ def run_walk_forward(df: pd.DataFrame, *, train_fraction: float=0.7, initial_cap
     train_result=run_backtest(train,**common)
     test_result=run_backtest(df.reset_index(drop=True),start_bar=split,**common)
     # Indicators see prior candles for warm-up, but no test position can open before split.
-    return {"method":"chronological_holdout_with_indicator_warmup","train_fraction":train_fraction,"train_candles":len(train),"test_candles":len(df)-split,"train":train_result,"out_of_sample":test_result,"interpretation":"Chronological holdout with indicator warm-up from earlier candles. Rules and thresholds are fixed, not optimized. Test performance remains a single historical sample, not proof of future edge."}
+    return {"method":"chronological_holdout","indicator_warmup":"Uses pre-test candles only to initialize indicators; trades are restricted to the holdout window","train_fraction":train_fraction,"train_candles":len(train),"test_candles":len(df)-split,"train":train_result,"out_of_sample":test_result,"interpretation":"Chronological holdout with indicator warm-up from earlier candles. Rules and thresholds are fixed, not optimized. Test performance remains a single historical sample, not proof of future edge."}

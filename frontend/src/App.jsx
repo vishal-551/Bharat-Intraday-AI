@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from 'react';
 import MarketChart from './MarketChart.jsx';
-const API=(import.meta.env.VITE_API_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/api';
+const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 export default function App(){
  const [tab,setTab]=useState('Overview'),[market,setMarket]=useState([]),[status,setStatus]=useState({}),[aiStatus,setAiStatus]=useState({}),[analysis,setAnalysis]=useState(null),[symbol,setSymbol]=useState('NIFTY 50'),[timeframe,setTimeframe]=useState('5m'),[question,setQuestion]=useState('Aaj Indian market mein kya ho raha hai aur kyun?'),[answer,setAnswer]=useState(null),[library,setLibrary]=useState(null),[psych,setPsych]=useState(null),[briefing,setBriefing]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function get(path){const r=await fetch(API+path);if(!r.ok)throw new Error((await r.json()).detail||'Request failed');return r.json()}
+ async function get(path){if(!import.meta.env.VITE_API_URL)throw new Error('Backend deploy pending: Render par API deploy karke GitHub variable VITE_API_URL set karna hoga.');const r=await fetch(API+path);if(!r.ok)throw new Error((await r.json()).detail||'Request failed');return r.json()}
  async function load(){try{const [m,s,a]=await Promise.all([get('/market'),get('/market-data/status'),get('/assistant/status')]);setMarket(m.indices||[]);setStatus(s);setAiStatus(a);setError('')}catch(e){setError('Backend connect nahi hua. Backend start karke refresh karein.')}}
  useEffect(()=>{load();const id=setInterval(load,30000);return()=>clearInterval(id)},[]);
  async function refresh(){setBusy(true);try{const r=await get('/market-data/status');const j=await (await fetch(API+'/market-data/refresh',{method:'POST'})).json();setStatus(j.status||r);setMarket(j.market||[]);setError('')}catch(e){setError(e.message)}finally{setBusy(false)}}

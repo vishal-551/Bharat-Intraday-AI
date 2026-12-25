@@ -7,9 +7,18 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from .market_provider import feed
-from .learning_memory import ingest_daily_news, storage_status
+from .learning_memory import ingest_daily_news, recent_records, save_record, storage_status
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+def _audit(action: str, outcome: str, details: dict | None = None):
+    """Persist a minimal admin activity record without credentials or secret values."""
+    try:
+        save_record("admin_audit", {"action": action, "outcome": outcome, "details": details or {}})
+    except Exception:
+        # Audit storage failure must not leak secrets or break the operational response.
+        pass
 security = HTTPBasic(auto_error=False)
 
 
@@ -65,6 +74,7 @@ def admin_refresh_market_data(_: bool = Depends(require_admin)):
         rows = feed.snapshot()
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Market data refresh failed: {str(exc)[:180]}")
+    _audit("market_data_refresh", "success", {"symbols_returned": len(rows)})
     return {"status": feed.status(), "market": rows, "product_mode": "INFORMATION_ONLY"}
 
 
@@ -76,4 +86,14 @@ def admin_learning_ingest(_: bool = Depends(require_admin)):
         result = ingest_daily_news()
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Learning ingestion failed: {str(exc)[:180]}")
+    _audit("learning_ingest", "success", {"items_seen": result.get("items_seen", 0), "new_items": result.get("new_items", 0), "duplicates": result.get("duplicates", 0)})
     return {"status": "completed", "result": result, "product_mode": "INFORMATION_ONLY"}
+
+
+
+@router.get("/activity")
+def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
+    """Return recent admin operation audit entries; never includes credentials."""
+    bounded_limit = max(1, min(int(limit), 100))
+    return {"records": recent_records("admin_audit", bounded_limit),
+            "limit": bounded_limit, "product_mode": "INFORMATION_ONLY"}

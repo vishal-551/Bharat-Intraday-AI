@@ -99,3 +99,42 @@ def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
     bounded_limit = max(1, min(int(limit), 100))
     return {"records": recent_records("admin_audit", bounded_limit),
             "limit": bounded_limit, "product_mode": "INFORMATION_ONLY"}
+
+
+
+@router.get("/agent-health")
+def admin_agent_health(_: bool = Depends(require_admin)):
+    """Summarise operational dependencies without exposing credentials or claiming untested services work."""
+    market = feed.status()
+    memory = storage_status()
+    ai_key_present = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    checks = {
+        "backend": {"ok": True, "state": "responding"},
+        "market_data": {
+            "ok": bool(market.get("connected")),
+            "state": market.get("state", "unknown"),
+            "provider": market.get("active_provider", "unknown"),
+            "fresh": bool(market.get("fresh")),
+        },
+        "ai_configuration": {
+            "ok": ai_key_present,
+            "state": "key_configured" if ai_key_present else "not_configured",
+            "connection_verified": False,
+        },
+        "persistent_memory": {
+            "ok": bool(memory.get("persistent_store_connected")),
+            "state": memory.get("storage", "unknown"),
+        },
+    }
+    return {
+        "agent": "Bharat Intraday AI",
+        "mode": "INFORMATION_ONLY",
+        "overall_state": "operational_with_warnings" if all(x["ok"] for x in checks.values()) else "degraded_or_setup_required",
+        "checks": checks,
+        "limitations": [
+            "AI key presence does not verify a successful OpenAI API request.",
+            "Market data may be unofficial, delayed or unavailable.",
+            "Local SQLite fallback may not persist on ephemeral hosting.",
+            "No broker connection or trade execution is available.",
+        ],
+    }

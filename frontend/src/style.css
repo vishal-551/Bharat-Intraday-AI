@@ -69,3 +69,12 @@ footer{border-color:rgba(57,231,255,.16)}
 .activity-row b{color:#c9fbff;text-transform:capitalize}
 .activity-row span,.activity-row small{color:#91a6bd;overflow-wrap:anywhere}
 .activity-row small{font-family:ui-monospace,monospace;font-size:11px}
+
+
+/* Agent health monitor */
+.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin:12px 0}
+.health-item{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(57,231,255,.18);border-radius:10px;background:rgba(7,17,31,.62);min-width:0}
+.health-item>b{text-transform:capitalize;color:#d8faff}
+.health-item>small{color:#91a6bd;overflow-wrap:anywhere}
+.health-ok{color:#54ffb4;font-weight:700}
+.health-warn{color:#ffcb76;font-weight:700}

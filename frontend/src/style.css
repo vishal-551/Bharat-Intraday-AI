@@ -105,3 +105,12 @@ footer{border-color:rgba(57,231,255,.16)}
   .header-actions button{width:100%;min-height:42px;font-size:12px}
   .header-actions .installed-label{grid-column:1/-1;text-align:center}
 }
+
+
+/* Clear mobile PWA installation guidance */
+.install-help{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:12px 0;padding:14px 16px;border:1px solid rgba(32,214,194,.35);border-radius:14px;background:rgba(13,38,53,.88);color:#e8f7ff}
+.install-help strong{color:#b9ffdf;font-size:14px}
+.install-help p{margin:7px 0;font-size:13px;line-height:1.55}
+.install-help small{display:block;color:#a9c2d5;font-size:11px;line-height:1.55}
+.install-help button{flex:0 0 auto;min-height:36px;padding:7px 12px}
+@media(max-width:600px){.install-help{flex-direction:column}.install-help button{width:100%}}

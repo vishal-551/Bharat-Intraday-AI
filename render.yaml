@@ -15,5 +15,24 @@ services:
         value: yahoo_free
       - key: CORS_ORIGINS
         value: https://vishal-551.github.io,http://localhost:5173,http://127.0.0.1:5173
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DATABASE
+        value: bharat_intraday_ai
       - key: OPENAI_API_KEY
         sync: false
+
+  - type: cron
+    name: bharat-intraday-ai-daily-learning
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python daily_learning.py
+    schedule: "30 3 * * *"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DATABASE
+        value: bharat_intraday_ai

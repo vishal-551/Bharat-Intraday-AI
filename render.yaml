@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: bharat-intraday-ai-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: PRODUCT_MODE
+        value: INFORMATION_ONLY
+      - key: MARKET_DATA_PROVIDER
+        value: yahoo_free
+      - key: CORS_ORIGINS
+        value: https://vishal-551.github.io,http://localhost:5173,http://127.0.0.1:5173
+      - key: OPENAI_API_KEY
+        sync: false

@@ -49,5 +49,8 @@ Without a key, market, research and library screens continue to work; the AI Ass
 ## Safety and scope
 **Information only.** No broker credentials, broker order APIs, auto-trading, trade execution, paper order interface, position sizing or personalised BUY/SELL instructions are included. User independently verifies information and makes all decisions. Educational material is not personalised financial advice.
 
+## Validation
+GitHub Actions runs Python bytecode compilation and a Vite production build on pushes and pull requests to `main`.
+
 ## Deployment
 Deploy backend and frontend separately. Configure `VITE_API_URL` in the frontend build environment to the deployed backend base URL (without trailing slash). Set `CORS_ORIGINS` in the backend environment to the exact deployed frontend origin(s), comma-separated, before production deployment. Add `backend/.env` values through the hosting provider's secret/environment-variable settings, never in source control. Use HTTPS and restrict CORS to your real frontend domain.

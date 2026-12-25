@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
-from .backtesting import run_backtest
+from .backtesting import run_backtest, run_walk_forward
 from .research import get_briefing
 from .knowledge import library, psychology
 from .free_feed import feed
@@ -101,6 +101,30 @@ def historical_backtest(symbol: str,
         "data_status": "FREE_YAHOO_UNVERIFIED",
         "historical_candles": len(bars), "warning": "Research simulation only; no forecast or trade execution.",
         **result}
+
+
+@app.get("/api/backtest/{symbol}/walk-forward")
+def walk_forward_backtest(symbol: str,
+    timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"),
+    train_fraction: float = Query(default=0.7, ge=0.5, le=0.85),
+    side: str = Query(default="long_only", pattern="^(long_only|long_short)$"),
+    initial_capital: float = Query(default=100000, gt=0, le=100000000),
+    quantity: int = Query(default=1, ge=1, le=100000),
+    slippage_bps: float = Query(default=5, ge=0, le=500),
+    fee_per_order: float = Query(default=20, ge=0, le=100000)):
+    """Chronological out-of-sample research evaluation; no execution."""
+    key = symbol.upper()
+    if key not in feed.status()["symbols"]:
+        raise HTTPException(404, "Symbol not in watchlist")
+    try:
+        bars = feed.history(key, timeframe)
+        result = run_walk_forward(pd.DataFrame(bars), train_fraction=train_fraction,
+            initial_capital=initial_capital, quantity=quantity, side=side,
+            slippage_bps=slippage_bps, fee_per_order=fee_per_order)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(503, str(exc))
+    return {"symbol": key, "timeframe": timeframe, "data_status": "FREE_YAHOO_UNVERIFIED",
+            "historical_candles": len(bars), **result}
 
 @app.get("/api/agent/briefing")
 def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):

@@ -55,3 +55,13 @@ def test_admin_status_never_returns_secret_values(monkeypatch):
     assert result["ai"]["model"] == "test-model"
     assert "test-openai-secret" not in serialized
     assert "strong-test-secret" not in serialized
+
+
+
+def test_admin_market_refresh_returns_provider_snapshot(monkeypatch):
+    monkeypatch.setattr(admin.feed, "snapshot", lambda: [{"symbol": "NIFTY 50", "price": 25000}])
+    monkeypatch.setattr(admin.feed, "status", lambda: {"active_provider": "yahoo_free"})
+    result = admin.admin_refresh_market_data(True)
+    assert result["product_mode"] == "INFORMATION_ONLY"
+    assert result["market"][0]["symbol"] == "NIFTY 50"
+    assert result["status"]["active_provider"] == "yahoo_free"

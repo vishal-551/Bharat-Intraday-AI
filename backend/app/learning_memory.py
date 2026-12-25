@@ -116,21 +116,31 @@ def learning_insights(limit: int = 500):
     rows = recent_records("journal", limit)
     emotion_counts, symbol_counts, category_counts = Counter(), Counter(), Counter()
     reviewed = 0
+    reviewed_emotions, unreviewed_emotions = Counter(), Counter()
     for row in rows:
         payload = row.get("payload", {})
         category_counts[str(payload.get("category") or "analysis")] += 1
         if payload.get("symbol"):
             symbol_counts[str(payload["symbol"]).upper()] += 1
-        for tag in payload.get("emotion_tags", []) or []:
-            emotion_counts[str(tag).strip().lower()] += 1
+        tags = [str(tag).strip().lower() for tag in payload.get("emotion_tags", []) or [] if str(tag).strip()]
+        for tag in tags:
+            emotion_counts[tag] += 1
         if str(payload.get("outcome_review") or "").strip():
             reviewed += 1
+            for tag in tags:
+                reviewed_emotions[tag] += 1
+        else:
+            for tag in tags:
+                unreviewed_emotions[tag] += 1
     return {
         "journal_entries_analysed": len(rows),
         "entries_with_outcome_review": reviewed,
         "category_counts": dict(category_counts.most_common()),
         "symbol_counts": dict(symbol_counts.most_common(20)),
         "self_reported_emotion_tags": dict(emotion_counts.most_common(20)),
+        "emotion_tags_on_reviewed_entries": dict(reviewed_emotions.most_common(20)),
+        "emotion_tags_on_unreviewed_entries": dict(unreviewed_emotions.most_common(20)),
+        "review_coverage_pct": round(reviewed / len(rows) * 100, 1) if rows else 0,
         "insight_limitations": "Descriptive counts from user-entered journal data only. Not a psychological diagnosis, causal finding, or proof of trading edge.",
         "next_step": "Add consistent outcome reviews and structured fields before interpreting recurring patterns."
     }

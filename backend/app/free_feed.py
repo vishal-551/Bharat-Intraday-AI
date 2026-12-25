@@ -58,8 +58,9 @@ class FreeMarketFeed:
                 return cached.copy()
         ticker = SYMBOLS[key]
         try:
+            period = {"5m": "30d", "15m": "60d", "60m": "2y"}[interval]
             frame = yf.Ticker(ticker).history(
-                period="5d", interval=interval, auto_adjust=False,
+                period=period, interval=interval, auto_adjust=False,
                 prepost=False, actions=False
             )
             if frame is None or frame.empty:

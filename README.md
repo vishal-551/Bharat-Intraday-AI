@@ -78,3 +78,9 @@ If `VITE_API_URL` is not configured, the frontend intentionally displays a backe
 - API endpoints: `GET /api/learning/status`, `GET /api/learning/memory`, `POST /api/learning/journal`, and `POST /api/learning/ingest`.
 - Without MongoDB, local SQLite is used as a development fallback. Do not rely on SQLite for hosted long-term retention because free/ephemeral hosting filesystems can reset.
 - This is evidence archiving and retrieval, not autonomous retraining of the AI model. News is collected from public RSS discovery feeds; it is not a complete market-news crawl or verified fact database. Journal-based pattern analysis and model-assisted learning reviews are future capabilities.
+
+### Expanded research and behavioural learning
+
+The daily RSS collector now covers six discovery streams: Indian indices/markets, RBI and macroeconomy, FII/DII flow coverage, listed-company earnings and corporate announcements, SEBI/regulation, and global macro markets. These are search feeds, not direct exchange disclosures; open and verify the original publisher or exchange filing before relying on a claim.
+
+`GET /api/learning/insights` summarises journal-entry counts, reviewed outcomes, symbols and self-reported emotion tags. These are descriptive journal statistics only. They are not psychological diagnoses, causal conclusions, or evidence that a strategy has an edge. The assistant receives a compact summary of these insights alongside recent saved records.

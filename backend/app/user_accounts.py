@@ -61,7 +61,9 @@ def register(email:str,password:str)->dict:
     user={"id":secrets.token_urlsafe(18),"email":email,"password_hash":_hash_password(password),"created_at":int(time.time())}
     db=_mongo()
     if db is not None:
-        try: db.app_users.insert_one(user)
+        try:
+            db.app_users.create_index("email",unique=True)
+            db.app_users.insert_one(user)
         except Exception as exc:
             if type(exc).__name__=="DuplicateKeyError": raise ValueError("An account with this email already exists")
             raise RuntimeError("Account storage unavailable") from exc
@@ -110,7 +112,9 @@ def save_workspace(user_id:str,name:str,payload:dict)->dict:
     if len(json.dumps(payload,default=str))>20000: raise ValueError("Workspace payload is too large")
     item={"id":secrets.token_urlsafe(12),"user_id":user_id,"name":name.strip(),"payload":payload,"updated_at":int(time.time())}
     db=_mongo()
-    if db is not None: db.user_workspaces.insert_one(item)
+    if db is not None:
+        db.user_workspaces.create_index([("user_id",1),("updated_at",-1)])
+        db.user_workspaces.insert_one(item)
     else:
         conn=_db()
         try: conn.execute("INSERT INTO user_workspaces VALUES(?,?,?,?,?)",(item["id"],user_id,item["name"],json.dumps(payload),item["updated_at"]));conn.commit()

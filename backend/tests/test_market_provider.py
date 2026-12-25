@@ -73,3 +73,39 @@ def test_unconfigured_truedata_is_reported_without_claiming_connection(monkeypat
 
     assert status["primary_provider_status"]["configured"] is False
     assert status["active_provider"] == "yahoo_free"
+
+
+def test_market_status_identifies_stale_cached_candle_series():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    import time
+    from app.free_feed import FreeMarketFeed
+
+    feed = FreeMarketFeed()
+    old_time = (datetime.now(ZoneInfo("Asia/Kolkata")) - timedelta(minutes=30)).isoformat()
+    feed._cache[("NIFTY 50", "5m")] = [{"time": old_time, "close": 100}]
+    feed._cache_at[("NIFTY 50", "5m")] = time.time()
+
+    status = feed.status()
+
+    assert status["stale_series_count"] == 1
+    assert status["stale_cached_series"][0]["symbol"] == "NIFTY 50"
+    assert status["stale_cached_series"][0]["freshness"] == "stale"
+    assert status["latest_candle_age_seconds"] >= 1800
+
+
+def test_market_status_marks_recent_cached_candle_fresh():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import time
+    from app.free_feed import FreeMarketFeed
+
+    feed = FreeMarketFeed()
+    recent_time = datetime.now(ZoneInfo("Asia/Kolkata")).isoformat()
+    feed._cache[("NIFTY 50", "5m")] = [{"time": recent_time, "close": 100}]
+    feed._cache_at[("NIFTY 50", "5m")] = time.time()
+
+    status = feed.status()
+
+    assert status["stale_series_count"] == 0
+    assert status["latest_cached_series"][0]["freshness"] == "fresh"

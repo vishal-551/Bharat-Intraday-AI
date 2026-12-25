@@ -7,6 +7,7 @@ from .strategy import build_signal
 from .risk import position_size
 from .paper import PaperBook
 from .assistant import handle_command
+from .research import get_briefing
 from .free_feed import feed
 import pandas as pd
 
@@ -34,6 +35,10 @@ symbols=list(feed_symbols for feed_symbols in feed.status()["symbols"])
 
 @app.post("/api/assistant/command")
 def assistant_command(command: VoiceCommand): return handle_command(command.text)
+@app.get("/api/research/briefing")
+def research_briefing(q: str | None = None, limit: int = 25):
+    return get_briefing(q, limit)
+
 @app.get("/api/health")
 def health(): return {"status":"ok","mode":"PAPER_ONLY","timezone":"Asia/Kolkata","market_data":"FREE_UNOFFICIAL"}
 @app.get("/api/dhan/status")

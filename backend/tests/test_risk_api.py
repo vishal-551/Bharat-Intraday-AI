@@ -37,3 +37,33 @@ def test_position_size_endpoint_rejects_invalid_risk_percent():
         params={"capital": 100000, "risk_percent": 0, "entry": 250, "stop": 245},
     )
     assert response.status_code == 422
+
+
+def test_reward_risk_endpoint_calculates_ratio_and_break_even_rate():
+    response = client.get(
+        "/api/risk/reward",
+        params={"entry": 100, "stop": 95, "target": 110, "direction": "long"},
+    )
+    assert response.status_code == 200
+    result = response.json()
+    assert result["risk_per_unit"] == 5
+    assert result["potential_reward_per_unit"] == 10
+    assert result["reward_risk_ratio"] == 2
+    assert result["break_even_win_rate_pct_before_costs"] == 33.33
+
+
+def test_reward_risk_endpoint_supports_short_scenario():
+    response = client.get(
+        "/api/risk/reward",
+        params={"entry": 100, "stop": 105, "target": 90, "direction": "short"},
+    )
+    assert response.status_code == 200
+    assert response.json()["reward_risk_ratio"] == 2
+
+
+def test_reward_risk_endpoint_rejects_inconsistent_long_levels():
+    response = client.get(
+        "/api/risk/reward",
+        params={"entry": 100, "stop": 105, "target": 110, "direction": "long"},
+    )
+    assert response.status_code == 422

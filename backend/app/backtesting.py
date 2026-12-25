@@ -66,16 +66,17 @@ def _regime(d: pd.DataFrame, strategy: str):
 
 def run_backtest(df: pd.DataFrame, *, initial_capital: float=100000.0, quantity: int=1,
                  side: str="long_only", slippage_bps: float=5.0, fee_per_order: float=20.0,
-                 strategy: str="ema_crossover"):
+                 strategy: str="ema_crossover", start_bar: int=1):
     if initial_capital<=0 or quantity<1 or slippage_bps<0 or fee_per_order<0: raise ValueError("Capital and quantity must be positive; costs cannot be negative")
     if side not in {"long_only","long_short"}: raise ValueError("side must be long_only or long_short")
     if strategy not in {"ema_crossover","rsi_reversion","indicator_confluence"}: raise ValueError("Unknown strategy")
     d=_prepare(df)
+    if start_bar<1 or start_bar>=len(d)-1: raise ValueError("start_bar must leave at least two scoring candles")
     regime,meta=_regime(d,strategy)
     slip=slippage_bps/10000.0
     trades=[]; equity=float(initial_capital); curve=[{"bar":0,"equity":round(equity,2)}]
     position=0; entry=None; entry_bar=None; entry_cost=0.0
-    for i in range(1,len(d)-1):
+    for i in range(max(1,start_bar-1),len(d)-1):
         previous,current=int(regime.iloc[i-1]),int(regime.iloc[i])
         desired=(1 if current==1 else (-1 if side=="long_short" and current==-1 else 0))
         if desired!=position and (previous!=current or (position and desired==0)):
@@ -115,9 +116,8 @@ def run_walk_forward(df: pd.DataFrame, *, train_fraction: float=0.7, initial_cap
     if split<30 or len(df)-split<30: raise ValueError("Train and test segments must each contain at least 30 candles")
     train=df.iloc[:split].copy().reset_index(drop=True)
     # Keep pre-test candles for indicator warm-up, but score only trades opened in the test window.
-    test_with_warmup=df.iloc[:].copy().reset_index(drop=True)
     common=dict(initial_capital=initial_capital,quantity=quantity,side=side,slippage_bps=slippage_bps,fee_per_order=fee_per_order,strategy=strategy)
     train_result=run_backtest(train,**common)
-    test_result=run_backtest(test_with_warmup.iloc[:split].tail(29).reset_index(drop=True)._append(test_with_warmup.iloc[split:],ignore_index=True),**common)
-    # Report test metrics separately; warm-up bars are excluded from the returned test candle count.
+    test_result=run_backtest(df.reset_index(drop=True),start_bar=split,**common)
+    # Indicators see prior candles for warm-up, but no test position can open before split.
     return {"method":"chronological_holdout_with_indicator_warmup","train_fraction":train_fraction,"train_candles":len(train),"test_candles":len(df)-split,"train":train_result,"out_of_sample":test_result,"interpretation":"Chronological holdout with indicator warm-up from earlier candles. Rules and thresholds are fixed, not optimized. Test performance remains a single historical sample, not proof of future edge."}

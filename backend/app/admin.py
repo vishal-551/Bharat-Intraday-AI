@@ -53,7 +53,6 @@ def require_admin(credentials: HTTPBasicCredentials | None = Depends(security), 
     client_key = request.client.host if request and request.client else "unknown-client"
     _check_admin_attempt(client_key)
     if credentials is None:
-        _record_admin_failure(client_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Admin authentication required.",

@@ -69,3 +69,12 @@ GitHub Pages hosts only the static React frontend. Market candles, research feed
 The Render free instance may sleep when idle and take time to wake. Yahoo Finance is an unofficial free source and can return delayed, incomplete or unavailable data. An OpenAI API key is optional and must be added only as a Render secret named `OPENAI_API_KEY`; API usage is billed separately.
 
 If `VITE_API_URL` is not configured, the frontend intentionally displays a backend setup message rather than pretending that live market data is connected.
+
+## Long-term learning and daily news archive
+
+- The learning API can store research journal entries, later outcome reviews, and source-linked RSS news records.
+- Configure a **MongoDB Atlas** database and set the same `MONGODB_URI` secret on both the web service and the daily cron service. Set `MONGODB_DATABASE=bharat_intraday_ai`.
+- The Render Blueprint includes a daily Cron job scheduled for **09:00 India Standard Time** (03:30 UTC). It ingests up to 50 public RSS items, deduplicates records, and stores a daily run summary.
+- API endpoints: `GET /api/learning/status`, `GET /api/learning/memory`, `POST /api/learning/journal`, and `POST /api/learning/ingest`.
+- Without MongoDB, local SQLite is used as a development fallback. Do not rely on SQLite for hosted long-term retention because free/ephemeral hosting filesystems can reset.
+- This is evidence archiving and retrieval, not autonomous retraining of the AI model. News is collected from public RSS discovery feeds; it is not a complete market-news crawl or verified fact database. Journal-based pattern analysis and model-assisted learning reviews are future capabilities.

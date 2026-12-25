@@ -211,6 +211,7 @@ def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
 @router.get("/agent-health")
 def admin_agent_health(_: bool = Depends(require_admin)):
     """Return user-facing operational health without exposing backend configuration."""
+    from .nse_lot_sizes import nse_lot_report_status
     market = feed.status()
     memory = storage_status()
     ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())

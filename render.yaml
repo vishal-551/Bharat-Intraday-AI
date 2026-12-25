@@ -3,7 +3,7 @@ services:
     name: bharat-intraday-ai-api
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: python -m pip install --upgrade pip setuptools wheel && pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
@@ -34,7 +34,7 @@ services:
     name: bharat-intraday-ai-daily-learning
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: python -m pip install --upgrade pip setuptools wheel && pip install -r requirements.txt
     startCommand: python daily_learning.py
     schedule: "30 3 * * *"
     envVars:
@@ -49,7 +49,7 @@ services:
     name: bharat-intraday-ai-nse-lot-refresh
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: python -m pip install --upgrade pip setuptools wheel && pip install -r requirements.txt
     startCommand: python nse_lot_refresh.py
     schedule: "15 */6 * * 1-5"
     envVars:

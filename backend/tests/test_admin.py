@@ -146,3 +146,17 @@ def test_agent_health_reports_missing_ai_configuration(monkeypatch):
     assert result["checks"]["ai_configuration"]["state"] == "not_configured"
     assert result["checks"]["ai_configuration"]["key_present"] is False
     assert result["overall_state"] == "degraded_or_setup_required"
+
+
+def test_admin_market_refresh_sanitizes_provider_exception(monkeypatch):
+    saved = []
+    def fail():
+        raise RuntimeError("provider failed; api_key=do-not-leak")
+    monkeypatch.setattr(admin.feed, "snapshot", fail)
+    monkeypatch.setattr(admin, "save_record", lambda kind, payload: saved.append((kind, payload)))
+    with pytest.raises(HTTPException) as exc:
+        admin.admin_refresh_market_data(True)
+    assert exc.value.status_code == 503
+    assert "do-not-leak" not in exc.value.detail
+    assert "do-not-leak" not in str(saved)
+    assert saved[0][1]["details"]["error_type"] == "RuntimeError"

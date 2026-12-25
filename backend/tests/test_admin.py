@@ -265,6 +265,7 @@ def test_sqlite_admin_sessions_are_shared_across_connections_and_cleanup_expired
 
 
 def test_mongodb_admin_session_storage_uses_digest_and_ttl_index(monkeypatch):
+    import time
     from datetime import datetime, timezone
     from app import learning_memory
 

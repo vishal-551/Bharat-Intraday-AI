@@ -1,0 +1,54 @@
+import os
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+
+from app import admin
+
+
+def test_admin_requires_server_side_configuration(monkeypatch):
+    monkeypatch.delenv("ADMIN_USERNAME", raising=False)
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    with pytest.raises(HTTPException) as exc:
+        admin.require_admin(None)
+    assert exc.value.status_code == 503
+
+
+def test_admin_rejects_missing_and_invalid_credentials(monkeypatch):
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    with pytest.raises(HTTPException) as missing:
+        admin.require_admin(None)
+    assert missing.value.status_code == 401
+
+    wrong = SimpleNamespace(username="operator", password="wrong")
+    with pytest.raises(HTTPException) as invalid:
+        admin.require_admin(wrong)
+    assert invalid.value.status_code == 401
+
+
+def test_admin_accepts_valid_credentials(monkeypatch):
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "strong-test-secret")
+    credentials = SimpleNamespace(username="operator", password="strong-test-secret")
+    assert admin.require_admin(credentials) is True
+
+
+def test_admin_status_never_returns_secret_values(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-secret")
+    monkeypatch.setenv("OPENAI_MODEL", "test-model")
+    monkeypatch.setattr(admin.feed, "status", lambda: {
+        "active_provider": "yahoo_free", "primary_provider": "truedata"
+    })
+    monkeypatch.setattr(admin, "storage_status", lambda: {
+        "storage": "sqlite_local", "persistent_store_connected": False
+    })
+
+    result = admin.admin_status(True)
+    serialized = str(result)
+    assert result["authenticated"] is True
+    assert result["ai"]["api_key_present"] is True
+    assert result["ai"]["model"] == "test-model"
+    assert "test-openai-secret" not in serialized
+    assert "strong-test-secret" not in serialized

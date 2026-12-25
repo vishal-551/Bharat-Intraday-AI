@@ -13,7 +13,8 @@ def candles(n=240):
 
 def test_walk_forward_is_chronological_and_reports_holdout():
     result=run_walk_forward(candles())
-    assert result["method"]=="chronological_holdout_with_indicator_warmup"
+    assert result["method"]=="chronological_holdout"
+    assert "indicator_warmup" in result
     assert result["train_candles"]==168
     assert result["test_candles"]==72
     assert result["out_of_sample"]["trade_count"]>=0

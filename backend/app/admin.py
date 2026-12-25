@@ -4,7 +4,10 @@ Credentials are configured only as Render secrets. No secret values are returned
 """
 import hmac
 import os
-from fastapi import APIRouter, Depends, HTTPException, status
+import time
+from collections import defaultdict, deque
+from threading import Lock
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from .market_provider import feed
 from .learning_memory import ingest_daily_news, recent_records, save_record, storage_status
@@ -20,13 +23,35 @@ def _audit(action: str, outcome: str, details: dict | None = None):
         # Audit storage failure must not leak secrets or break the operational response.
         pass
 security = HTTPBasic(auto_error=False)
+_attempt_lock = Lock()
+_failed_attempts: dict[str, deque[float]] = defaultdict(deque)
+_BLOCK_WINDOW_SECONDS = 300
+_BLOCK_AFTER_FAILURES = 5
 
+def _check_admin_attempt(client_key: str) -> None:
+    now = time.monotonic()
+    with _attempt_lock:
+        attempts = _failed_attempts[client_key]
+        while attempts and now - attempts[0] > _BLOCK_WINDOW_SECONDS:
+            attempts.popleft()
+        if len(attempts) >= _BLOCK_AFTER_FAILURES:
+            raise HTTPException(status_code=429, detail="Too many failed admin login attempts. Try again later.")
 
-def require_admin(credentials: HTTPBasicCredentials | None = Depends(security)):
+def _record_admin_failure(client_key: str) -> None:
+    with _attempt_lock:
+        _failed_attempts[client_key].append(time.monotonic())
+
+def _clear_admin_failures(client_key: str) -> None:
+    with _attempt_lock:
+        _failed_attempts.pop(client_key, None)
+
+def require_admin(credentials: HTTPBasicCredentials | None = Depends(security), request: Request | None = None):
     username = os.getenv("ADMIN_USERNAME", "")
     password = os.getenv("ADMIN_PASSWORD", "")
     if not username or not password:
         raise HTTPException(status_code=503, detail="Admin login is not configured on the server.")
+    client_key = request.client.host if request and request.client else "unknown-client"
+    _check_admin_attempt(client_key)
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -36,11 +61,13 @@ def require_admin(credentials: HTTPBasicCredentials | None = Depends(security)):
     valid_user = hmac.compare_digest(credentials.username.encode(), username.encode())
     valid_pass = hmac.compare_digest(credentials.password.encode(), password.encode())
     if not (valid_user and valid_pass):
+        _record_admin_failure(client_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid admin credentials.",
             headers={"WWW-Authenticate": "Basic"},
         )
+    _clear_admin_failures(client_key)
     return True
 
 

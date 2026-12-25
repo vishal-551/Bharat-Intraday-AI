@@ -85,8 +85,9 @@ def historical_backtest(symbol: str,
     initial_capital: float = Query(default=100000, gt=0, le=100000000),
     quantity: int = Query(default=1, ge=1, le=100000),
     slippage_bps: float = Query(default=5, ge=0, le=500),
-    fee_per_order: float = Query(default=20, ge=0, le=100000)):
-    """Historical EMA baseline simulation; never an instruction to trade."""
+    fee_per_order: float = Query(default=20, ge=0, le=100000),
+    strategy: str = Query(default="ema_crossover", pattern="^(ema_crossover|rsi_reversion)$")):
+    """Historical strategy baseline simulation; never an instruction to trade."""
     key = symbol.upper()
     if key not in feed.status()["symbols"]:
         raise HTTPException(404, "Symbol not in watchlist")
@@ -94,7 +95,7 @@ def historical_backtest(symbol: str,
         bars = feed.history(key, timeframe)
         result = run_backtest(pd.DataFrame(bars), initial_capital=initial_capital,
             quantity=quantity, side=side, slippage_bps=slippage_bps,
-            fee_per_order=fee_per_order)
+            fee_per_order=fee_per_order, strategy=strategy)
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(503, str(exc))
     return {"symbol": key, "timeframe": timeframe,
@@ -111,7 +112,8 @@ def walk_forward_backtest(symbol: str,
     initial_capital: float = Query(default=100000, gt=0, le=100000000),
     quantity: int = Query(default=1, ge=1, le=100000),
     slippage_bps: float = Query(default=5, ge=0, le=500),
-    fee_per_order: float = Query(default=20, ge=0, le=100000)):
+    fee_per_order: float = Query(default=20, ge=0, le=100000),
+    strategy: str = Query(default="ema_crossover", pattern="^(ema_crossover|rsi_reversion)$")):
     """Chronological out-of-sample research evaluation; no execution."""
     key = symbol.upper()
     if key not in feed.status()["symbols"]:
@@ -120,7 +122,7 @@ def walk_forward_backtest(symbol: str,
         bars = feed.history(key, timeframe)
         result = run_walk_forward(pd.DataFrame(bars), train_fraction=train_fraction,
             initial_capital=initial_capital, quantity=quantity, side=side,
-            slippage_bps=slippage_bps, fee_per_order=fee_per_order)
+            slippage_bps=slippage_bps, fee_per_order=fee_per_order, strategy=strategy)
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(503, str(exc))
     return {"symbol": key, "timeframe": timeframe, "data_status": "FREE_YAHOO_UNVERIFIED",

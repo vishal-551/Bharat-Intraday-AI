@@ -111,3 +111,34 @@ def test_admin_refresh_writes_minimal_audit_record(monkeypatch):
     assert saved[0][0] == "admin_audit"
     assert saved[0][1]["action"] == "market_data_refresh"
     assert saved[0][1]["details"]["symbols_returned"] == 1
+
+
+
+def test_agent_health_distinguishes_configured_from_verified(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "present-but-not-verified")
+    monkeypatch.setattr(admin.feed, "status", lambda: {
+        "connected": True, "state": "connected", "active_provider": "yahoo_free", "fresh": False
+    })
+    monkeypatch.setattr(admin, "storage_status", lambda: {
+        "persistent_store_connected": False, "storage": "sqlite_local"
+    })
+    result = admin.admin_agent_health(True)
+    assert result["mode"] == "INFORMATION_ONLY"
+    assert result["checks"]["ai_configuration"]["ok"] is True
+    assert result["checks"]["ai_configuration"]["connection_verified"] is False
+    assert result["checks"]["market_data"]["fresh"] is False
+    assert result["checks"]["persistent_memory"]["ok"] is False
+    assert result["overall_state"] == "degraded_or_setup_required"
+
+
+def test_agent_health_reports_missing_ai_configuration(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(admin.feed, "status", lambda: {
+        "connected": False, "state": "unavailable", "active_provider": "none", "fresh": False
+    })
+    monkeypatch.setattr(admin, "storage_status", lambda: {
+        "persistent_store_connected": False, "storage": "sqlite_local"
+    })
+    result = admin.admin_agent_health(True)
+    assert result["checks"]["ai_configuration"]["state"] == "not_configured"
+    assert result["overall_state"] == "degraded_or_setup_required"

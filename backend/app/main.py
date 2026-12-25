@@ -62,7 +62,7 @@ def assistant_status():
 @app.post("/api/assistant/ask")
 def assistant_ask(payload:Question):
     news=get_briefing(None,12)
-    context={"market":market(),"recent_news":news,"knowledge":knowledge_context(),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
+    context={"market":market(),"recent_news":news,"knowledge":knowledge_context(),"long_term_memory":recent_records(limit=30),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
     try: return ask(payload.question,context)
     except RuntimeError as exc: raise HTTPException(502,str(exc))
 

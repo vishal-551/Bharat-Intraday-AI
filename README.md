@@ -54,3 +54,18 @@ GitHub Actions runs Python bytecode compilation and a Vite production build on p
 
 ## Deployment
 Deploy backend and frontend separately. Configure `VITE_API_URL` in the frontend build environment to the deployed backend base URL (without trailing slash). Set `CORS_ORIGINS` in the backend environment to the exact deployed frontend origin(s), comma-separated, before production deployment. Add `backend/.env` values through the hosting provider's secret/environment-variable settings, never in source control. Use HTTPS and restrict CORS to your real frontend domain.
+
+
+## Deploy the backend and connect the public preview
+
+GitHub Pages hosts only the static React frontend. Market candles, research feeds and the AI endpoint require the FastAPI backend.
+
+1. In Render, choose **New → Blueprint**, connect this repository, and deploy the included `render.yaml`.
+2. After Render reports the service as Live, open its URL and verify `/api/health` returns JSON with `"status":"ok"`.
+3. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and create a repository variable named `VITE_API_URL` with the Render service base URL only (for example, `https://bharat-intraday-ai-api.onrender.com`; no trailing slash and no `/api` suffix).
+4. Open **Actions → Deploy Bharat Intraday AI preview → Run workflow** (or push a frontend change) to rebuild Pages with the backend URL.
+5. Hard-refresh the Pages site. Open Technical Analysis and select a symbol/timeframe.
+
+The Render free instance may sleep when idle and take time to wake. Yahoo Finance is an unofficial free source and can return delayed, incomplete or unavailable data. An OpenAI API key is optional and must be added only as a Render secret named `OPENAI_API_KEY`; API usage is billed separately.
+
+If `VITE_API_URL` is not configured, the frontend intentionally displays a backend setup message rather than pretending that live market data is connected.

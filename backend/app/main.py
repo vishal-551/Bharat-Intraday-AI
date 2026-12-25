@@ -85,7 +85,7 @@ def add_learning_journal(entry: JournalEntry):
 
 @app.get("/api/learning/memory")
 def learning_memory(kind: str | None = None, limit: int = Query(default=50, ge=1, le=200)):
-    return {"storage": "mongodb_atlas" if os.getenv("MONGODB_URI") else "sqlite_local",
+    return {**storage_status(),
             "records": recent_records(kind, limit),
             "notice": "SQLite on ephemeral hosting is not durable. Configure MongoDB Atlas for persistent hosted memory."}
 

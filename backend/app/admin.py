@@ -45,7 +45,7 @@ def _clear_admin_failures(client_key: str) -> None:
     with _attempt_lock:
         _failed_attempts.pop(client_key, None)
 
-def require_admin(credentials: HTTPBasicCredentials | None = Depends(security), request: Request | None = None):
+def require_admin(credentials: HTTPBasicCredentials | None = Depends(security), request: Request = None):
     username = os.getenv("ADMIN_USERNAME", "")
     password = os.getenv("ADMIN_PASSWORD", "")
     if not username or not password:

@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
@@ -55,7 +56,8 @@ def storage_status():
 def _sqlite():
     path = Path(os.getenv("LEARNING_DB_PATH", "./data/learning_memory.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path)
+    db = sqlite3.connect(path, timeout=30)
+    db.execute('PRAGMA busy_timeout=30000')
     db.execute("""CREATE TABLE IF NOT EXISTS records (
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL,
         payload TEXT NOT NULL, user_id TEXT)""")
@@ -65,6 +67,81 @@ def _sqlite():
     db.execute("CREATE INDEX IF NOT EXISTS idx_records_user_kind_created ON records(user_id, kind, created_at)")
     db.commit()
     return db
+
+def store_admin_session(token_hash: str, expires_at: float) -> None:
+    """Persist only a digest of the opaque admin bearer token."""
+    db = _mongo()
+    if db is not None:
+        from datetime import datetime
+        db.admin_sessions.create_index("expires_at", expireAfterSeconds=0)
+        db.admin_sessions.update_one(
+            {"_id": token_hash},
+            {"$set": {"expires_at": datetime.fromtimestamp(expires_at, timezone.utc)}},
+            upsert=True,
+        )
+        return
+    conn = _sqlite()
+    try:
+        conn.execute("""CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY, expires_at REAL NOT NULL)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_admin_sessions_expiry ON admin_sessions(expires_at)")
+        conn.execute("INSERT OR REPLACE INTO admin_sessions(token_hash, expires_at) VALUES(?, ?)",
+                     (token_hash, expires_at))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_admin_session_expiry(token_hash: str) -> float | None:
+    db = _mongo()
+    if db is not None:
+        row = db.admin_sessions.find_one({"_id": token_hash}, {"expires_at": 1})
+        if not row:
+            return None
+        expiry = row.get("expires_at")
+        return expiry.timestamp() if hasattr(expiry, "timestamp") else None
+    conn = _sqlite()
+    try:
+        conn.execute("""CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY, expires_at REAL NOT NULL)""")
+        row = conn.execute("SELECT expires_at FROM admin_sessions WHERE token_hash=?", (token_hash,)).fetchone()
+        return float(row[0]) if row else None
+    finally:
+        conn.close()
+
+
+def delete_admin_session(token_hash: str) -> bool:
+    db = _mongo()
+    if db is not None:
+        return db.admin_sessions.delete_one({"_id": token_hash}).deleted_count == 1
+    conn = _sqlite()
+    try:
+        conn.execute("""CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY, expires_at REAL NOT NULL)""")
+        cur = conn.execute("DELETE FROM admin_sessions WHERE token_hash=?", (token_hash,))
+        conn.commit()
+        return cur.rowcount == 1
+    finally:
+        conn.close()
+
+
+def cleanup_admin_sessions(now: float | None = None) -> int:
+    current = time.time() if now is None else now
+    db = _mongo()
+    if db is not None:
+        from datetime import datetime
+        result = db.admin_sessions.delete_many({"expires_at": {"$lte": datetime.fromtimestamp(current, timezone.utc)}})
+        return int(result.deleted_count)
+    conn = _sqlite()
+    try:
+        conn.execute("""CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY, expires_at REAL NOT NULL)""")
+        cur = conn.execute("DELETE FROM admin_sessions WHERE expires_at <= ?", (current,))
+        conn.commit()
+        return int(cur.rowcount)
+    finally:
+        conn.close()
+
 
 def _id(kind, payload, user_id=None):
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)

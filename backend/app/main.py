@@ -1,7 +1,7 @@
 from datetime import datetime
 import os
 from zoneinfo import ZoneInfo
-from fastapi import FastAPI, HTTPException, Query, Depends
+from fastapi import FastAPI, HTTPException, Query, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
@@ -30,6 +30,62 @@ async def add_security_headers(request, call_next):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
     return response
+
+class AccountRegister(BaseModel):
+    email: str = Field(min_length=3,max_length=254)
+    password: str = Field(min_length=12,max_length=128)
+
+class AccountLogin(BaseModel):
+    email: str = Field(min_length=3,max_length=254)
+    password: str = Field(min_length=1,max_length=128)
+
+class WorkspaceInput(BaseModel):
+    name: str = Field(min_length=1,max_length=80)
+    payload: dict = Field(default_factory=dict)
+
+def current_user(authorization: str | None = Header(default=None)):
+    from .user_accounts import verify_token
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401,"Sign in to access your private workspace")
+    try: return verify_token(authorization[7:].strip())
+    except RuntimeError as exc: raise HTTPException(503,str(exc))
+    except ValueError as exc: raise HTTPException(401,str(exc))
+
+@app.post("/api/account/register")
+def account_register(payload: AccountRegister):
+    from .user_accounts import register,issue_token
+    try:
+        user=register(payload.email,payload.password)
+        token=issue_token(user)
+        return {"user":user,"access_token":token,"token_type":"bearer","expires_in":43200}
+    except ValueError as exc: raise HTTPException(422,str(exc))
+    except RuntimeError as exc: raise HTTPException(503,str(exc))
+
+@app.post("/api/account/login")
+def account_login(payload: AccountLogin):
+    from .user_accounts import authenticate,issue_token
+    try: user=authenticate(payload.email,payload.password)
+    except RuntimeError as exc: raise HTTPException(503,str(exc))
+    if not user: raise HTTPException(401,"Email or password is incorrect")
+    try: token=issue_token(user)
+    except RuntimeError as exc: raise HTTPException(503,str(exc))
+    return {"user":user,"access_token":token,"token_type":"bearer","expires_in":43200}
+
+@app.get("/api/account/me")
+def account_me(user:dict=Depends(current_user)):
+    return {"user":user,"plan":"free","product_mode":"INFORMATION_ONLY"}
+
+@app.get("/api/account/workspaces")
+def account_workspaces(user:dict=Depends(current_user)):
+    from .user_accounts import list_workspaces
+    return {"workspaces":list_workspaces(user["id"]),"limit":50}
+
+@app.post("/api/account/workspaces")
+def account_save_workspace(payload:WorkspaceInput,user:dict=Depends(current_user)):
+    from .user_accounts import save_workspace
+    try: return save_workspace(user["id"],payload.name,payload.payload)
+    except ValueError as exc: raise HTTPException(422,str(exc))
+    except RuntimeError as exc: raise HTTPException(503,"Workspace storage unavailable")
 
 class Question(BaseModel):
     question:str=Field(min_length=2,max_length=2000)

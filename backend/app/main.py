@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from .strategy import build_signal
 from .risk import position_size, aggregate_portfolio_risk
 from .india_risk import evaluate_india_trade_proposal
+from .india_budget import calculate_india_budget
 from .backtesting import run_backtest, run_walk_forward, compare_strategies, parameter_sensitivity, monte_carlo_trade_sequences
 from .research import get_briefing
 from .knowledge import library, psychology
@@ -354,6 +355,94 @@ class IndiaPreTradeCheckRequest(BaseModel):
     account: IndiaRiskAccount
     policy: IndiaRiskPolicy = Field(default_factory=IndiaRiskPolicy)
     market_context: dict = Field(default_factory=dict)
+
+class IndiaBudgetRequest(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    product_type: str = Field(default="CASH", pattern="^(?i:CASH|FUTURES|OPTIONS)$")
+    side: str = Field(default="LONG", pattern="^(?i:LONG|SHORT)$")
+    capital: float = Field(gt=0, le=1000000000)
+    risk_percent: float = Field(default=1.0, gt=0, le=10)
+    cash_buffer_percent: float = Field(default=20.0, ge=0, lt=100)
+    max_position_exposure_percent: float = Field(default=25.0, gt=0, le=500)
+    entry: float = Field(gt=0)
+    stop: float = Field(gt=0)
+    existing_gross_exposure: float = Field(default=0, ge=0, le=1000000000)
+    realized_daily_loss: float = Field(default=0, ge=0, le=1000000000)
+    open_stop_risk: float = Field(default=0, ge=0, le=1000000000)
+    lot_size: int | None = Field(default=None, gt=0, le=1000000)
+    lot_size_as_of: str | None = None
+    lot_size_source: str | None = None
+    data_fresh: bool = False
+    source_verified: bool = False
+    market_session: str = "UNKNOWN"
+    allow_intraday_short: bool = False
+    max_daily_loss_percent: float = Field(default=2.0, gt=0, le=20)
+
+
+@app.post("/api/risk/india/budget")
+def india_budget_manager(payload: IndiaBudgetRequest):
+    """Build INR position budget, then submit the proposed size to Risk Guardian."""
+    try:
+        budget = calculate_india_budget(
+            capital=payload.capital,
+            risk_percent=payload.risk_percent,
+            cash_buffer_percent=payload.cash_buffer_percent,
+            max_position_exposure_percent=payload.max_position_exposure_percent,
+            entry=payload.entry,
+            stop=payload.stop,
+            product_type=payload.product_type,
+            lot_size=payload.lot_size,
+            lot_size_as_of=payload.lot_size_as_of,
+            lot_size_source=payload.lot_size_source,
+            existing_gross_exposure=payload.existing_gross_exposure,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+    if budget["status"] == "BLOCK" or budget["suggested_quantity"] <= 0:
+        return {
+            "budget": budget,
+            "risk_guardian": {
+                "verdict": "BLOCK",
+                "reasons": budget["blockers"] or ["Budget does not support a whole share/lot."],
+                "mode": "RESEARCH_ONLY_NO_ORDER_EXECUTION",
+            },
+            "overall_status": "BLOCK",
+        }
+
+    proposal = {
+        "symbol": payload.symbol,
+        "product_type": payload.product_type,
+        "side": payload.side,
+        "quantity": budget["suggested_quantity"],
+        "entry": payload.entry,
+        "stop": payload.stop,
+        "lot_size": budget["lot_size"],
+    }
+    account = {
+        "capital": payload.capital,
+        "realized_daily_loss": payload.realized_daily_loss,
+        "open_stop_risk": payload.open_stop_risk,
+        "gross_exposure": payload.existing_gross_exposure,
+    }
+    policy = {
+        "max_trade_risk_pct": payload.risk_percent,
+        "max_daily_loss_pct": payload.max_daily_loss_percent,
+        "max_gross_exposure_pct": payload.max_position_exposure_percent,
+        "allow_intraday_short": payload.allow_intraday_short,
+    }
+    guardian = evaluate_india_trade_proposal(
+        proposal, account, policy,
+        {"data_fresh": payload.data_fresh,
+         "source_verified": payload.source_verified,
+         "market_session": payload.market_session},
+    )
+    return {
+        "budget": budget,
+        "risk_guardian": guardian,
+        "overall_status": "PASS" if guardian["verdict"] == "PASS" else "BLOCK",
+        "disclaimer": "Budget arithmetic and Risk Guardian checks are research-only. PASS is not broker approval or an instruction to trade.",
+    }
 
 
 @app.post("/api/risk/india/pre-trade-check")

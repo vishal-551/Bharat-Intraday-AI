@@ -78,3 +78,18 @@ footer{border-color:rgba(57,231,255,.16)}
 .health-item>small{color:#91a6bd;overflow-wrap:anywhere}
 .health-ok{color:#54ffb4;font-weight:700}
 .health-warn{color:#ffcb76;font-weight:700}
+
+
+/* Daily AI briefing administration */
+.daily-admin{margin:20px 0;padding:18px;border:1px solid rgba(57,231,255,.28);border-radius:13px;background:linear-gradient(145deg,rgba(13,29,48,.96),rgba(8,19,34,.96))}
+.daily-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.daily-head h3{margin:0;color:#c9fbff}
+.daily-head p{margin:5px 0;color:#91a6bd;font-size:12px}
+.daily-summary{line-height:1.75;white-space:pre-wrap}
+.daily-event,.daily-source{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid rgba(57,231,255,.13);min-width:0}
+.daily-event>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.daily-event p{margin:0;line-height:1.6}
+.daily-event small,.daily-source small{color:#91a6bd;overflow-wrap:anywhere}
+.daily-event a,.daily-source a{overflow-wrap:anywhere}
+.impact-score{flex:0 0 auto;color:#54ffb4;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.daily-admin{padding:13px}.daily-head>button{width:100%}.daily-event>div{align-items:flex-start}}

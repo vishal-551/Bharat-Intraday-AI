@@ -3,6 +3,7 @@
 Credentials are configured only as Render secrets. No secret values are returned.
 """
 import hmac
+import hashlib
 import os
 import secrets
 import time
@@ -11,7 +12,7 @@ from threading import Lock
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from .market_provider import feed
-from .learning_memory import ingest_daily_news, recent_records, save_record, storage_status
+from .learning_memory import (cleanup_admin_sessions, delete_admin_session, get_admin_session_expiry, ingest_daily_news, recent_records, save_record, storage_status, store_admin_session)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -25,7 +26,6 @@ def _audit(action: str, outcome: str, details: dict | None = None):
         pass
 _attempt_lock = Lock()
 _failed_attempts: dict[str, deque[float]] = defaultdict(deque)
-_admin_sessions: dict[str, float] = {}
 _BLOCK_WINDOW_SECONDS = 300
 _BLOCK_AFTER_FAILURES = 5
 _ADMIN_SESSION_TTL_SECONDS = max(300, min(int(os.getenv("ADMIN_SESSION_TTL_SECONDS", "1800")), 86400))
@@ -56,13 +56,6 @@ def _clear_admin_failures(client_key: str) -> None:
         _failed_attempts.pop(client_key, None)
 
 
-def _prune_sessions(now: float | None = None) -> None:
-    current = time.time() if now is None else now
-    expired = [token for token, expiry in _admin_sessions.items() if expiry <= current]
-    for token in expired:
-        _admin_sessions.pop(token, None)
-
-
 def create_admin_session(payload: AdminLogin, request: Request) -> dict:
     username = os.getenv("ADMIN_USERNAME", "")
     password = os.getenv("ADMIN_PASSWORD", "")
@@ -77,9 +70,9 @@ def create_admin_session(payload: AdminLogin, request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Invalid admin credentials.")
     _clear_admin_failures(client_key)
     token = secrets.token_urlsafe(48)
-    with _attempt_lock:
-        _prune_sessions()
-        _admin_sessions[token] = time.time() + _ADMIN_SESSION_TTL_SECONDS
+    expires_at = time.time() + _ADMIN_SESSION_TTL_SECONDS
+    cleanup_admin_sessions()
+    store_admin_session(hashlib.sha256(token.encode()).hexdigest(), expires_at)
     _audit("admin_login", "success")
     return {"access_token": token, "token_type": "Bearer", "expires_in": _ADMIN_SESSION_TTL_SECONDS}
 
@@ -90,11 +83,12 @@ def require_admin(authorization: str | None = Header(default=None)) -> bool:
     token = authorization[7:].strip()
     if not token or len(token) > 256:
         raise HTTPException(status_code=401, detail="Admin session is invalid or expired.")
-    with _attempt_lock:
-        expiry = _admin_sessions.get(token)
-        if expiry is None or expiry <= time.time():
-            _admin_sessions.pop(token, None)
-            raise HTTPException(status_code=401, detail="Admin session is invalid or expired.")
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    expiry = get_admin_session_expiry(token_hash)
+    if expiry is None or expiry <= time.time():
+        if expiry is not None:
+            delete_admin_session(token_hash)
+        raise HTTPException(status_code=401, detail="Admin session is invalid or expired.")
     return True
 
 
@@ -117,8 +111,7 @@ def admin_logout(authorization: str | None = Header(default=None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Admin session required.")
     token = authorization[7:].strip()
-    with _attempt_lock:
-        existed = _admin_sessions.pop(token, None) is not None
+    existed = delete_admin_session(hashlib.sha256(token.encode()).hexdigest())
     if not existed:
         raise HTTPException(status_code=401, detail="Admin session is invalid or expired.")
     _audit("admin_logout", "success")

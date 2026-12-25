@@ -126,4 +126,4 @@ def test_api_responses_include_baseline_browser_security_headers():
     assert response.headers.get("x-frame-options") == "DENY"
     assert response.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
     assert response.headers.get("permissions-policy") == "camera=(), microphone=(), geolocation=()"
-    assert response.headers.get("cross-origin-resource-policy") == "same-site"
+    assert response.headers.get("cross-origin-resource-policy") == "cross-origin"

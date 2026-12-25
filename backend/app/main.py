@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
 from .risk import position_size, aggregate_portfolio_risk
+from .india_risk import evaluate_india_trade_proposal
 from .backtesting import run_backtest, run_walk_forward, compare_strategies, parameter_sensitivity, monte_carlo_trade_sequences
 from .research import get_briefing
 from .knowledge import library, psychology
@@ -323,6 +324,51 @@ class PortfolioPosition(BaseModel):
 
 class PortfolioRiskRequest(BaseModel):
     positions: list[PortfolioPosition] = Field(min_length=1, max_length=50)
+
+class IndiaTradeProposal(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    product_type: str = Field(default="CASH", pattern="^(?i:CASH|FUTURES|OPTIONS)$")
+    side: str = Field(default="LONG", pattern="^(?i:LONG|SHORT)$")
+    quantity: int = Field(gt=0, le=10000000)
+    entry: float = Field(gt=0)
+    stop: float = Field(gt=0)
+    lot_size: int | None = Field(default=None, gt=0, le=1000000)
+
+
+class IndiaRiskAccount(BaseModel):
+    capital: float = Field(gt=0, le=1000000000)
+    realized_daily_loss: float = Field(default=0, ge=0, le=1000000000)
+    open_stop_risk: float = Field(default=0, ge=0, le=1000000000)
+    gross_exposure: float = Field(default=0, ge=0, le=1000000000)
+
+
+class IndiaRiskPolicy(BaseModel):
+    max_trade_risk_pct: float = Field(default=1.0, gt=0, le=10)
+    max_daily_loss_pct: float = Field(default=2.0, gt=0, le=20)
+    max_gross_exposure_pct: float = Field(default=100.0, gt=0, le=500)
+    allow_intraday_short: bool = False
+
+
+class IndiaPreTradeCheckRequest(BaseModel):
+    proposal: IndiaTradeProposal
+    account: IndiaRiskAccount
+    policy: IndiaRiskPolicy = Field(default_factory=IndiaRiskPolicy)
+    market_context: dict = Field(default_factory=dict)
+
+
+@app.post("/api/risk/india/pre-trade-check")
+def india_pre_trade_check(payload: IndiaPreTradeCheckRequest):
+    """Deterministic Indian-market risk gate for a hypothetical proposal; never places orders."""
+    try:
+        result = evaluate_india_trade_proposal(
+            payload.proposal.model_dump(),
+            payload.account.model_dump(),
+            payload.policy.model_dump(),
+            payload.market_context,
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, str(exc))
+    return result
 
 
 @app.post("/api/risk/portfolio")

@@ -86,3 +86,28 @@ def test_admin_learning_ingest_reports_provider_failure(monkeypatch):
         admin.admin_learning_ingest(True)
     assert exc.value.status_code == 503
     assert "feed unavailable" in exc.value.detail
+
+
+
+def test_admin_activity_returns_bounded_audit_records(monkeypatch):
+    captured = {}
+    def records(kind, limit):
+        captured["kind"] = kind
+        captured["limit"] = limit
+        return [{"kind": kind, "payload": {"action": "market_data_refresh"}}]
+    monkeypatch.setattr(admin, "recent_records", records)
+    result = admin.admin_activity(500, True)
+    assert captured == {"kind": "admin_audit", "limit": 100}
+    assert result["limit"] == 100
+    assert result["records"][0]["payload"]["action"] == "market_data_refresh"
+
+
+def test_admin_refresh_writes_minimal_audit_record(monkeypatch):
+    saved = []
+    monkeypatch.setattr(admin, "save_record", lambda kind, payload: saved.append((kind, payload)))
+    monkeypatch.setattr(admin.feed, "snapshot", lambda: [{"symbol": "NIFTY 50"}])
+    monkeypatch.setattr(admin.feed, "status", lambda: {"active_provider": "yahoo_free"})
+    admin.admin_refresh_market_data(True)
+    assert saved[0][0] == "admin_audit"
+    assert saved[0][1]["action"] == "market_data_refresh"
+    assert saved[0][1]["details"]["symbols_returned"] == 1

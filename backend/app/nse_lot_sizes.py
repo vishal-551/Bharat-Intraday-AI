@@ -206,10 +206,23 @@ def latest_nse_lot_snapshot() -> dict[str, Any] | None:
 
 def refresh_nse_lot_report(*, force: bool = True) -> dict[str, Any]:
     """Download, parse, validate, fingerprint and persist a complete NSE snapshot."""
-    report, retrieved_at, report_url = _download_nse_report()
-    rows = parse_nse_lot_report(report)
-    digest = hashlib.sha256(report.encode("utf-8")).hexdigest()
-    _persist_snapshot(rows, retrieved_at, digest, report_url)
+    try:
+        report, retrieved_at, report_url = _download_nse_report()
+        rows = parse_nse_lot_report(report)
+        digest = hashlib.sha256(report.encode("utf-8")).hexdigest()
+        _persist_snapshot(rows, retrieved_at, digest, report_url)
+    except Exception as exc:
+        # Keep the last known-good snapshot, but persist a visible operational alert.
+        try:
+            from .learning_memory import save_record
+            save_record("nse_lot_refresh", {
+                "status": "failed", "attempted_at": datetime.now(timezone.utc).isoformat(),
+                "error_type": type(exc).__name__, "message": str(exc)[:240],
+                "source_url": NSE_INFORMATION_URL,
+            })
+        except Exception:
+            pass
+        raise
     _cache.update({"rows": rows, "loaded_at": time.time(),
                    "as_of": retrieved_at, "sha256": digest})
     return {
@@ -237,6 +250,12 @@ def _load_snapshot() -> tuple[dict[str, dict[str, int]], str, str, str]:
 
 def nse_lot_report_status(*, now: datetime | None = None) -> dict[str, Any]:
     snapshot = latest_nse_lot_snapshot()
+    try:
+        from .learning_memory import recent_records
+        refresh_rows = recent_records("nse_lot_refresh", limit=1)
+        last_refresh = refresh_rows[0].get("payload", {}) if refresh_rows else None
+    except Exception:
+        last_refresh = None
     retrieved_at = snapshot.get("retrieved_at") if snapshot else None
     age_seconds = None
     if retrieved_at:
@@ -248,7 +267,7 @@ def nse_lot_report_status(*, now: datetime | None = None) -> dict[str, Any]:
     stale = age_seconds is None or age_seconds < 0 or age_seconds > MAX_REPORT_AGE_SECONDS
     return {
         "status": "stale" if stale else "fresh",
-        "stale_alert": stale,
+        "stale_alert": stale or bool(last_refresh and last_refresh.get("status") == "failed"),
         "retrieved_at": retrieved_at,
         "age_seconds": age_seconds,
         "max_age_seconds": MAX_REPORT_AGE_SECONDS,
@@ -256,7 +275,9 @@ def nse_lot_report_status(*, now: datetime | None = None) -> dict[str, Any]:
         "symbol_count": snapshot.get("symbol_count", 0) if snapshot else 0,
         "contract_lot_count": snapshot.get("contract_lot_count", 0) if snapshot else 0,
         "sha256": snapshot.get("sha256") if snapshot else None,
-        "warning": "NSE lot-size snapshot is missing or stale. Risk Guardian blocks derivative sizing until a fresh official report is ingested." if stale else None,
+        "last_refresh_status": last_refresh.get("status") if last_refresh else "never_run",
+        "last_refresh_attempted_at": (last_refresh.get("attempted_at") or last_refresh.get("retrieved_at")) if last_refresh else None,
+        "warning": "NSE lot-size snapshot is missing or stale. Risk Guardian blocks derivative sizing until a fresh official report is ingested." if stale else ("Latest NSE refresh failed; the last good snapshot is retained." if last_refresh and last_refresh.get("status") == "failed" else None),
     }
 
 

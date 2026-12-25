@@ -112,3 +112,73 @@ def test_stale_snapshot_fails_closed_for_risk_sizing(monkeypatch):
     nse.clear_lot_cache()
     with pytest.raises(RuntimeError, match="stale"):
         nse.get_current_nse_lot_size("NIFTY", "DEC-26")
+
+
+from datetime import datetime, timedelta, timezone
+import app.nse_lot_sizes as nse
+
+
+def test_parser_accepts_nse_report_with_preamble_and_skips_invalid_cells():
+    report = "NSE DERIVATIVES\\nPermitted market lot sizes\\nSYMBOL,DEC-26,JAN-27\\nNIFTY,65,65\\nBANKNIFTY,30,0\\n"
+    assert nse.parse_nse_lot_csv(report, "NIFTY", "DEC-26") == 65
+    with pytest.raises(ValueError, match="symbol/expiry"):
+        nse.parse_nse_lot_csv(report, "BANKNIFTY", "JAN-27")
+
+
+def test_refresh_persists_dated_snapshot_and_returns_no_lot_values_in_status(monkeypatch):
+    saved = []
+    monkeypatch.setattr(nse, "_download_nse_report", lambda: (
+        "SYMBOL,DEC-26,JAN-27\\nNIFTY,65,65\\nBANKNIFTY,30,30\\n",
+        "2026-12-25T03:00:00+00:00",
+    ))
+    monkeypatch.setattr(nse, "_persist_snapshot", lambda snapshot: saved.append(snapshot))
+    nse.clear_lot_cache()
+    result = nse.refresh_nse_lot_sizes()
+    assert result["status"] == "refreshed"
+    assert len(saved) == 1
+    assert saved[0]["retrieval_date_utc"] == "2026-12-25"
+    assert saved[0]["report_sha256"]
+    assert saved[0]["lots"]["NIFTY"]["DEC-26"] == 65
+    assert "lots" not in result["snapshot"]
+
+
+def test_latest_snapshot_status_emits_stale_alert(monkeypatch):
+    from app import learning_memory
+    old = (datetime.now(timezone.utc) - timedelta(hours=40)).isoformat()
+    monkeypatch.setattr(learning_memory, "recent_records", lambda kind, limit=1: [
+        {"payload": {"retrieved_at": old, "symbols_count": 2, "expiries": ["DEC-26"],
+                     "report_sha256": "abc"}}
+    ])
+    result = nse.get_latest_nse_lot_status()
+    assert result["status"] == "stale"
+    assert result["stale"] is True
+    assert result["alert"] == "NSE_LOT_REPORT_STALE"
+
+
+def test_latest_snapshot_status_reports_missing_snapshot(monkeypatch):
+    from app import learning_memory
+    monkeypatch.setattr(learning_memory, "recent_records", lambda kind, limit=1: [])
+    nse.clear_lot_cache()
+    result = nse.get_latest_nse_lot_status()
+    assert result["status"] == "unavailable"
+    assert result["alert"] == "NSE_LOT_REPORT_MISSING"
+
+
+def test_failed_refresh_fails_closed_and_does_not_keep_cached_lots(monkeypatch):
+    monkeypatch.setattr(nse, "_download_nse_report", lambda: (_ for _ in ()).throw(TimeoutError()))
+    nse._cache.update({"rows": "SYMBOL,DEC-26\\nNIFTY,65\\n", "loaded_at": 1, "as_of": "2026-12-25T00:00:00+00:00"})
+    result = nse.refresh_nse_lot_sizes()
+    assert result["status"] == "unavailable"
+    assert result["alert"] == "NSE_LOT_REPORT_REFRESH_FAILED"
+    assert nse._cache["rows"] is None
+
+
+def test_current_lot_lookup_uses_validated_official_report_and_reports_retrieval_time(monkeypatch):
+    monkeypatch.setattr(nse, "_download_nse_report", lambda: (
+        "SYMBOL,DEC-26\\nNIFTY,65\\n", "2026-12-25T03:00:00+00:00"))
+    monkeypatch.setattr(nse, "_persist_snapshot", lambda snapshot: None)
+    nse.clear_lot_cache()
+    result = nse.get_current_nse_lot_size("NIFTY", "DEC-26")
+    assert result["lot_size"] == 65
+    assert result["source"] == nse.NSE_LOT_CSV_URL
+    assert result["retrieved_at"] == "2026-12-25T03:00:00+00:00"

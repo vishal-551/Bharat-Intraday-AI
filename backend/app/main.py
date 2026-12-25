@@ -55,6 +55,7 @@ def current_user(authorization: str | None = Header(default=None)):
 def account_register(payload: AccountRegister):
     from .user_accounts import register,issue_token
     try:
+        issue_token({"id":"configuration-check","email":"configuration-check"})
         user=register(payload.email,payload.password)
         token=issue_token(user)
         return {"user":user,"access_token":token,"token_type":"bearer","expires_in":43200}
@@ -418,6 +419,8 @@ def system_readiness():
     market_status = feed.status()
     checks = {
         "backend": {"ok": True, "detail": "API process is responding"},
+        "account_session_secret": {"ok": len(os.getenv("APP_SESSION_SECRET", "")) >= 32,
+            "detail": "Signed user sessions require APP_SESSION_SECRET (32+ characters)"},
         "openai_key_configured": {"ok": ai["api_key_present"], "detail": "Secret presence only; API call not tested"},
         "mongodb_persistent": {"ok": memory["persistent_store_connected"], "detail": memory["storage"]},
         "market_data_available": {"ok": market_status["connected"], "detail": market_status["state"]},

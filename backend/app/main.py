@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .strategy import build_signal
+from .risk import position_size
 from .backtesting import run_backtest, run_walk_forward
 from .research import get_briefing
 from .knowledge import library, psychology
@@ -142,6 +143,26 @@ def walk_forward_backtest(symbol: str,
         raise HTTPException(503, str(exc))
     return {"symbol": key, "timeframe": timeframe, "data_status": "FREE_YAHOO_UNVERIFIED",
             "historical_candles": len(bars), **result}
+
+@app.get("/api/risk/position-size")
+def risk_position_size(
+    capital: float = Query(gt=0, le=1000000000),
+    risk_percent: float = Query(gt=0, le=100),
+    entry: float = Query(gt=0),
+    stop: float = Query(gt=0),
+):
+    """Illustrative position sizing from a user-defined risk budget; not a trade recommendation."""
+    try:
+        result = position_size(capital, risk_percent, entry, stop)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return {
+        **result,
+        "inputs": {"capital": capital, "risk_percent": risk_percent, "entry": entry, "stop": stop},
+        "methodology": "Quantity is floored to whole units using capital × risk percentage ÷ absolute entry-stop distance.",
+        "warning": "Illustrative calculation only. Excludes fees, slippage, lot sizes, liquidity, gaps, taxes and suitability. Not a trade recommendation."
+    }
+
 
 @app.get("/api/agent/briefing")
 def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):

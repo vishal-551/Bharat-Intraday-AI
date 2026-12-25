@@ -1,6 +1,9 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pandas as pd
-from backend.app.strategy import build_signal
-from backend.app.research import _sentiment
+from app.strategy import build_signal
+from app.research import _sentiment
 
 def test_strategy_returns_observations_not_trade_instruction():
     rows = []

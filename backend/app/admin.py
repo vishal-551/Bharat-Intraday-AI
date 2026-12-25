@@ -55,3 +55,14 @@ def admin_status(_: bool = Depends(require_admin)):
         "admin_security": "HTTP Basic; configure HTTPS and strong Render secrets",
         "management_policy": "Secrets are managed in Render environment settings, never through public frontend forms.",
     }
+
+
+
+@router.post("/market-data/refresh")
+def admin_refresh_market_data(_: bool = Depends(require_admin)):
+    """Refresh provider snapshot from an authenticated admin request."""
+    try:
+        rows = feed.snapshot()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Market data refresh failed: {str(exc)[:180]}")
+    return {"status": feed.status(), "market": rows, "product_mode": "INFORMATION_ONLY"}

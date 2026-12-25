@@ -1,4 +1,5 @@
-import React,{useEffect,useState} from 'react';\nimport MarketChart from './MarketChart.jsx';
+import React,{useEffect,useState} from 'react';
+import MarketChart from './MarketChart.jsx';
 const API=(import.meta.env.VITE_API_URL||'http://127.0.0.1:8000').replace(/\/$/,'')+'/api';
 export default function App(){
  const [tab,setTab]=useState('Overview'),[market,setMarket]=useState([]),[status,setStatus]=useState({}),[aiStatus,setAiStatus]=useState({}),[analysis,setAnalysis]=useState(null),[symbol,setSymbol]=useState('NIFTY 50'),[timeframe,setTimeframe]=useState('5m'),[question,setQuestion]=useState('Aaj Indian market mein kya ho raha hai aur kyun?'),[answer,setAnswer]=useState(null),[library,setLibrary]=useState(null),[psych,setPsych]=useState(null),[briefing,setBriefing]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');

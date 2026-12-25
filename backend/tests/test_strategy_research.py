@@ -26,3 +26,26 @@ def test_headline_tone_is_explicitly_heuristic():
     result = _sentiment("Company profit growth surges")
     assert result["label"] == "positive_tone"
     assert "not a validated" in result["note"]
+
+from app.backtesting import run_backtest
+
+def test_backtest_accounts_for_costs_and_returns_metrics():
+    rows = []
+    for i in range(80):
+        close = 100 + (i * 0.35 if i < 40 else (14 - (i-40) * 0.25))
+        rows.append({"open": close, "high": close + 0.5, "low": close - 0.5,
+                     "close": close, "volume": 1000})
+    result = run_backtest(pd.DataFrame(rows), initial_capital=50000,
+                          quantity=2, slippage_bps=5, fee_per_order=10)
+    assert result["trade_count"] >= 1
+    assert "max_drawdown_pct" in result
+    assert result["assumptions"]["slippage_bps_per_side"] == 5
+    assert all("net_pnl" in trade for trade in result["trades"])
+
+def test_backtest_rejects_invalid_side():
+    rows = pd.DataFrame([{"open":100+i,"high":101+i,"low":99+i,"close":100+i} for i in range(40)])
+    try:
+        run_backtest(rows, side="buy")
+        assert False, "invalid side should fail"
+    except ValueError:
+        assert True

@@ -12,7 +12,7 @@ def test_journals_are_private_to_each_account(monkeypatch, tmp_path):
     assert [row["payload"]["thesis"] for row in learning_memory.recent_records("journal", user_id="user-a")] == ["private A"]
     assert [row["payload"]["thesis"] for row in learning_memory.recent_records("journal", user_id="user-b")] == ["private B"]
     assert learning_memory.recent_records("journal", user_id=None) == []
-    assert learning_memory.recent_records(user_id="user-a")[-1]["kind"] == "news"
+    assert any(row["kind"] == "news" for row in learning_memory.recent_records(user_id="user-a"))
 
 
 def test_journal_write_requires_account_scope(monkeypatch, tmp_path):

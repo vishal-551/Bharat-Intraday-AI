@@ -218,3 +218,42 @@ def test_india_budget_api_blocks_when_automatically_retrieved_nse_report_is_stal
     assert result["risk_guardian"]["verdict"] == "BLOCK"
     assert result["budget"]["suggested_quantity"] == 0
     assert "stale" in result["nse_lot_lookup"]["reason"]
+
+
+def test_nse_lot_status_endpoint_exposes_only_safe_freshness_metadata(monkeypatch):
+    import app.nse_lot_sizes as lots
+    monkeypatch.setattr(lots, "nse_lot_report_status", lambda: {
+        "status": "fresh", "stale_alert": False, "retrieved_at": "2026-12-25T08:00:00+00:00",
+        "symbol_count": 200, "contract_lot_count": 450, "warning": None,
+    })
+    response = client.get("/api/risk/india/nse-lots/status")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "fresh"
+    assert data["stale_alert"] is False
+    assert "api_key" not in data and "mongodb_uri" not in data
+
+
+def test_admin_nse_lot_refresh_endpoint_requires_admin_authentication():
+    response = client.post("/api/admin/nse-lots/refresh")
+    assert response.status_code in (401, 403)
+
+
+def test_budget_guardian_blocks_when_official_nse_snapshot_is_stale(monkeypatch):
+    import app.main as main_module
+    monkeypatch.setattr(main_module, "get_current_nse_lot_size", lambda symbol, expiry: (_ for _ in ()).throw(
+        RuntimeError("NSE permitted-lot report is stale; derivative sizing is blocked")
+    ))
+    response = client.post("/api/risk/india/budget", json={
+        "symbol": "NIFTY", "product_type": "FUTURES", "side": "LONG",
+        "capital": 10000000, "risk_percent": 1, "cash_buffer_percent": 20,
+        "max_position_exposure_percent": 50, "entry": 25000, "stop": 24900,
+        "expiry": "DEC-26", "data_fresh": True, "source_verified": True,
+        "market_session": "OPEN",
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["overall_status"] == "BLOCK"
+    assert data["risk_guardian"]["verdict"] == "BLOCK"
+    assert data["budget"]["suggested_quantity"] == 0
+    assert "stale" in data["nse_lot_lookup"]["reason"]

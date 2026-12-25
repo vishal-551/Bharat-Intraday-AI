@@ -328,7 +328,7 @@ def test_admin_session_cleanup_handles_mongodb_expiry(monkeypatch):
 
 def test_admin_nse_lot_status_exposes_stale_alert_without_credentials(monkeypatch):
     monkeypatch.setattr(admin, "_audit", lambda *args, **kwargs: None)
-    monkeypatch.setattr("app.nse_lot_sizes.nse_lot_report_status", lambda: {
+    monkeypatch.setattr(admin, "nse_lot_report_status", lambda: {
         "status": "stale", "stale_alert": True, "retrieved_at": None,
         "symbol_count": 0, "contract_lot_count": 0,
         "warning": "NSE lot-size snapshot is stale",

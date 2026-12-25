@@ -47,3 +47,49 @@ def test_admin_health_endpoint_rejects_unauthenticated_request(monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "test-secret-password")
     response = client.get("/api/admin/agent-health")
     assert response.status_code == 401
+
+
+def test_admin_status_accepts_valid_http_basic_credentials(monkeypatch):
+    import base64
+
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "test-secret-password")
+    token = base64.b64encode(b"operator:test-secret-password").decode("ascii")
+    response = client.get(
+        "/api/admin/status",
+        headers={"Authorization": f"Basic {token}"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["authenticated"] is True
+    assert payload["product_mode"] == "INFORMATION_ONLY"
+    assert "test-secret-password" not in response.text
+
+
+def test_admin_status_rejects_invalid_http_basic_credentials(monkeypatch):
+    import base64
+
+    monkeypatch.setenv("ADMIN_USERNAME", "operator")
+    monkeypatch.setenv("ADMIN_PASSWORD", "test-secret-password")
+    token = base64.b64encode(b"operator:wrong-password").decode("ascii")
+    response = client.get(
+        "/api/admin/status",
+        headers={"Authorization": f"Basic {token}"},
+    )
+    assert response.status_code == 401
+    assert response.headers.get("www-authenticate") == "Basic"
+    assert "test-secret-password" not in response.text
+
+
+def test_cors_preflight_allows_configured_frontend_origin():
+    response = client.options(
+        "/api/admin/status",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert "authorization" in response.headers.get("access-control-allow-headers", "").lower()

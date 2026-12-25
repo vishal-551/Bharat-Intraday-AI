@@ -38,13 +38,19 @@ class FreeMarketFeed:
                 if bars:
                     latest.append({"symbol": symbol, "timeframe": interval, "timestamp": bars[-1].get("time")})
         latest.sort(key=lambda x: x["timestamp"] or "", reverse=True)
-        latest_timestamp = latest[0]["timestamp"] if latest else None
-        latest_age = None
-        if latest_timestamp:
+        now_ist = datetime.now(IST)
+        for item in latest:
             try:
-                latest_age = max(0, round((datetime.now(IST) - datetime.fromisoformat(latest_timestamp)).total_seconds()))
+                item["age_seconds"] = max(
+                    0, round((now_ist - datetime.fromisoformat(item["timestamp"])).total_seconds())
+                )
+                item["freshness"] = "fresh" if item["age_seconds"] <= 900 else "stale"
             except (TypeError, ValueError):
-                pass
+                item["age_seconds"] = None
+                item["freshness"] = "unknown"
+        latest_timestamp = latest[0]["timestamp"] if latest else None
+        latest_age = latest[0].get("age_seconds") if latest else None
+        stale_series = [item for item in latest if item["freshness"] == "stale"]
         return {
             "provider": "Yahoo Finance (unofficial free source)",
             "state": "cached_data_available" if ages else "ready_no_data_yet",
@@ -54,6 +60,8 @@ class FreeMarketFeed:
             "latest_candle_at": latest_timestamp,
             "latest_candle_age_seconds": latest_age,
             "latest_cached_series": latest[:10],
+            "stale_cached_series": stale_series[:10],
+            "stale_series_count": len(stale_series),
             "cache_age_seconds": ages,
             "staleness_note": "Freshness uses latest candle timestamp; market-closed periods naturally have older candles.",
             "symbols": list(SYMBOLS),

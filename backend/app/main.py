@@ -334,7 +334,7 @@ def portfolio_risk(payload: PortfolioRiskRequest):
 
 
 @app.get("/api/agent/briefing")
-def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):
+def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"), user: dict = Depends(current_user)):
     """One-run research packet combining market, technical, news and journal context."""
     snapshot = market()
     technical = []
@@ -360,7 +360,7 @@ def agent_briefing(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$
         "technical_observations": technical,
         "event_watch": events[:15],
         "news_methodology": news.get("methodology"),
-        "journal_insights": learning_insights(200),
+        "journal_insights": learning_insights(200, user_id=user["id"]),
         "memory_status": storage_status(),
         "agent_checklist": [
             "Verify provider timestamps and prices against an authoritative source.",
@@ -379,7 +379,7 @@ def specialist_agent_catalog():
 
 
 @app.get("/api/agents/run")
-def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):
+def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"), user: dict = Depends(current_user)):
     """Run the explainable specialist research checklist team on current supplied context."""
     from .agents import run_specialist_agents
     snapshot=market()
@@ -394,7 +394,7 @@ def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5
             technical.append({"symbol":symbol,"status":"unavailable"})
     news=get_briefing(None,30)
     return run_specialist_agents(market=snapshot,technical=technical,news=news,
-        journal_insights=learning_insights(200),data_status=feed.status())
+        journal_insights=learning_insights(200, user_id=user["id"]),data_status=feed.status())
 
 
 @app.get("/api/research/briefing")
@@ -431,7 +431,7 @@ def system_readiness():
             "checks": checks, "market_data": market_status, "memory": memory, "ai": ai,
             "note": "A configured key is not verified until an actual assistant request succeeds."}
 @app.post("/api/assistant/ask")
-def assistant_ask(payload:Question):
+def assistant_ask(payload:Question, user: dict = Depends(current_user)):
     news=get_briefing(None,12)
     technical=[]
     for symbol in feed.status()["symbols"]:
@@ -441,7 +441,7 @@ def assistant_ask(payload:Question):
                 technical.append(build_signal(symbol,pd.DataFrame(bars),"15m"))
         except (RuntimeError,ValueError):
             technical.append({"symbol":symbol,"status":"unavailable"})
-    context={"market":market(),"technical_observations":technical,"recent_news":news,"knowledge":knowledge_context(),"long_term_memory":recent_records(limit=30),"journal_insights":learning_insights(200),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
+    context={"market":market(),"technical_observations":technical,"recent_news":news,"knowledge":knowledge_context(),"long_term_memory":recent_records(limit=30,user_id=user["id"]),"journal_insights":learning_insights(200,user_id=user["id"]),"sources":[{"name":"SEBI investor education","url":"https://investor.sebi.gov.in/iematerial.html"},{"name":"NSE","url":"https://www.nseindia.com/"}]+[{"name":x["title"],"url":x["url"]} for x in news.get("items",[])[:12]]}
     try: return ask(payload.question,context)
     except RuntimeError as exc: raise HTTPException(502,str(exc))
 
@@ -457,15 +457,15 @@ class JournalEntry(BaseModel):
     emotion_tags: list[str] = Field(default_factory=list, max_length=20)
 
 @app.post("/api/learning/journal")
-def add_learning_journal(entry: JournalEntry):
+def add_learning_journal(entry: JournalEntry, user: dict = Depends(current_user)):
     """Save user-submitted research notes and later outcome reviews; no trade execution."""
-    result = save_record("journal", entry.model_dump())
+    result = save_record("journal", entry.model_dump(), user_id=user["id"])
     return {"status": "saved", **result}
 
 @app.get("/api/learning/memory")
-def learning_memory(kind: str | None = None, limit: int = Query(default=50, ge=1, le=200)):
+def learning_memory(kind: str | None = None, limit: int = Query(default=50, ge=1, le=200), user: dict = Depends(current_user)):
     return {**storage_status(),
-            "records": recent_records(kind, limit),
+            "records": recent_records(kind, limit, user_id=user["id"]),
             "notice": "SQLite on ephemeral hosting is not durable. Configure MongoDB Atlas for persistent hosted memory."}
 
 @app.post("/api/learning/ingest", dependencies=[Depends(require_admin)])
@@ -482,13 +482,13 @@ def learning_status():
 
 
 @app.get("/api/learning/insights")
-def learning_insight_report():
-    return learning_insights(500)
+def learning_insight_report(user: dict = Depends(current_user)):
+    return learning_insights(500, user_id=user["id"])
 
 @app.get("/api/briefing/session")
-def session_briefing(phase: str = Query(default="pre_market", pattern="^(pre_market|intraday|closing)$")):
+def session_briefing(phase: str = Query(default="pre_market", pattern="^(pre_market|intraday|closing)$"), user: dict = Depends(current_user)):
     """Session-aware research briefing templates; informational only."""
-    packet = agent_briefing("15m")
+    packet = agent_briefing("15m", user)
     templates = {
         "pre_market": ("Pre-market preparation", [
             "Review overnight global context and verified scheduled events.",

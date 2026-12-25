@@ -102,7 +102,7 @@ def historical_backtest(symbol: str,
     quantity: int = Query(default=1, ge=1, le=100000),
     slippage_bps: float = Query(default=5, ge=0, le=500),
     fee_per_order: float = Query(default=20, ge=0, le=100000),
-    strategy: str = Query(default="ema_crossover", pattern="^(ema_crossover|rsi_reversion)$")):
+    strategy: str = Query(default="ema_crossover", pattern="^(ema_crossover|rsi_reversion|indicator_confluence)$")):
     """Historical strategy baseline simulation; never an instruction to trade."""
     key = symbol.upper()
     if key not in feed.status()["symbols"]:

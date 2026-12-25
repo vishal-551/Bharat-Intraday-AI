@@ -485,14 +485,19 @@ def learning_status():
 def daily_news_briefing(limit: int = Query(default=30, ge=1, le=50)):
     """Return the latest persisted public-news archive and ingestion run summary."""
     runs = recent_records("daily_learning_run", 1)
+    ai_runs = recent_records("daily_ai_briefing", 1)
     news = recent_records("news", limit)
+    latest_ai = ai_runs[0].get("payload", {}) if ai_runs else {}
+    intelligence = latest_ai.get("intelligence", {})
     return {
         "latest_ingestion": runs[0]["payload"] if runs else None,
+        "ai_briefing": intelligence or None,
         "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
         "items": news,
         "items_count": len(news),
         "status": "available" if news else "not_ingested_yet",
-        "notice": "News priority scores are heuristic review aids, not verified market impact or price forecasts. Open publisher links to verify."
+        "ai_status": intelligence.get("status", "not_generated"),
+        "notice": "AI event impact is conditional research analysis of RSS headlines, not independently verified facts, a price forecast or a trade instruction. Open publisher links to verify."
     }
 @app.get("/api/learning/insights")
 def learning_insight_report(user: dict = Depends(current_user)):

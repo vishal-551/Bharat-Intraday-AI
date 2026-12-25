@@ -49,6 +49,34 @@ def analysis(symbol:str,timeframe:str=Query(default="5m",pattern="^(5m|15m|60m)$
     result["data_status"]="FREE_YAHOO_UNVERIFIED"
     result["warning"]="Research observation only. Free data is unofficial and may be delayed."
     return result
+@app.get("/api/analysis/{symbol}/multi-timeframe")
+def multi_timeframe_analysis(symbol: str):
+    """Compare independent 5m, 15m and 60m observations; never emits a trade instruction."""
+    key = symbol.upper()
+    if key not in feed.status()["symbols"]:
+        raise HTTPException(404, "Symbol not in watchlist")
+    frames = {}
+    for interval in ("5m", "15m", "60m"):
+        try:
+            bars = feed.history(key, interval)
+            if len(bars) < 25:
+                raise RuntimeError("Not enough candles")
+            frames[interval] = build_signal(key, pd.DataFrame(bars), interval)
+        except (RuntimeError, ValueError) as exc:
+            frames[interval] = {"status": "unavailable", "reason": str(exc)[:180]}
+    available = [v for v in frames.values() if v.get("classification")]
+    classes = [v["classification"] for v in available]
+    aligned = len(available) == 3 and len(set(classes)) == 1
+    return {
+        "symbol": key,
+        "timeframes": frames,
+        "alignment": "same_observation_across_all_timeframes" if aligned else "mixed_or_incomplete_timeframe_observations",
+        "available_timeframes": len(available),
+        "methodology": "Each timeframe is calculated independently from provider candles. Agreement is descriptive, not predictive and not a trade signal.",
+        "data_status": "FREE_YAHOO_UNVERIFIED",
+        "warning": "Unofficial third-party data may be delayed, incomplete or unavailable. Verify timestamps and quotes independently."
+    }
+
 @app.get("/api/research/briefing")
 def research_briefing(q:str|None=None,limit:int=25): return get_briefing(q,limit)
 @app.get("/api/knowledge/library")

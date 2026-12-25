@@ -12,7 +12,7 @@ from threading import Lock
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from .market_provider import feed
-from .nse_lot_sizes import get_latest_nse_lot_status, refresh_nse_lot_sizes
+from .nse_lot_sizes import nse_lot_report_status, refresh_nse_lot_report
 from .learning_memory import (cleanup_admin_sessions, delete_admin_session, get_admin_session_expiry, ingest_daily_news, recent_records, save_record, storage_status, store_admin_session)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -124,7 +124,7 @@ def admin_status(_: bool = Depends(admin_session_dependency)):
     """Return only user-facing operational readiness; keep provider and storage configuration private."""
     market = feed.status()
     memory = storage_status()
-    nse_lots = get_latest_nse_lot_status()
+    nse_lots = nse_lot_report_status()
     ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
     return {
         "authenticated": True,
@@ -170,74 +170,6 @@ def admin_learning_ingest(_: bool = Depends(require_admin)):
 
 @router.get("/nse-lot-sizes")
 def admin_nse_lot_status(_: bool = Depends(require_admin)):
-    """Show dated NSE lot ingestion state and stale-data alert without exposing secrets."""
-    return get_latest_nse_lot_status()
-
-
-@router.post("/nse-lot-sizes/refresh")
-def admin_refresh_nse_lot_sizes(_: bool = Depends(require_admin)):
-    """Manually refresh, validate and persist the official NSE permitted-lot CSV."""
-    result = refresh_nse_lot_sizes(force_refresh=True)
-    _audit("nse_lot_refresh", result.get("status", "unknown"), {
-        "alert": result.get("alert"),
-        "error_type": result.get("error_type"),
-    })
-    if result.get("status") != "refreshed":
-        raise HTTPException(status_code=503, detail=result.get("message", "NSE lot report refresh failed"))
-    return {"report_status": get_latest_nse_lot_status(), "refresh": result.get("snapshot", {})}
-
-
-@router.get("/activity")
-def admin_activity(limit: int = 50, _: bool = Depends(require_admin)):
-    """Return recent admin operation audit entries; never includes credentials."""
-    bounded_limit = max(1, min(int(limit), 100))
-    return {"records": recent_records("admin_audit", bounded_limit),
-            "limit": bounded_limit, "product_mode": "INFORMATION_ONLY"}
-
-
-
-@router.get("/agent-health")
-def admin_agent_health(_: bool = Depends(require_admin)):
-    """Return a minimal operational summary without provider, model, key or storage details."""
-    market = feed.status()
-    memory = storage_status()
-    ai_configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
-    checks = {
-        "market_data": {
-            "ok": bool(market.get("connected")) and bool(market.get("fresh")),
-            "state": "available" if market.get("connected") and market.get("fresh") else "needs_attention",
-        },
-        "ai_research": {
-            "ok": ai_configured,
-            "state": "configured_unverified" if ai_configured else "limited_mode",
-        },
-        "saved_research": {
-            "ok": bool(memory.get("persistent_store_connected")),
-            "state": "available" if memory.get("persistent_store_connected") else "limited_mode",
-        },
-        "nse_lot_sizes": {
-            "ok": not nse_lots.get("stale", True),
-            "state": nse_lots.get("status", "unavailable"),
-            "alert": nse_lots.get("alert"),
-            "retrieved_at": nse_lots.get("retrieved_at"),
-        },
-    }
-    return {
-        "mode": "INFORMATION_ONLY",
-        "overall_state": "operational" if all(x["ok"] for x in checks.values()) else "needs_attention",
-        "checks": checks,
-        "limitations": [
-            "AI configuration presence does not verify a successful AI request.",
-            "Market data may be unofficial, delayed or unavailable.",
-            "Local fallback storage may not persist on ephemeral hosting.",
-            "No broker connection or trade execution is available.",
-        ],
-    }
-
-
-
-@router.get("/nse-lot-sizes")
-def admin_nse_lot_status(_: bool = Depends(require_admin)):
     """Show only the operational freshness state of the official NSE lot report."""
     from .nse_lot_sizes import nse_lot_report_status
     result = nse_lot_report_status()
@@ -252,7 +184,6 @@ def admin_nse_lot_status(_: bool = Depends(require_admin)):
 @router.post("/nse-lot-sizes/refresh")
 def admin_refresh_nse_lot_report(_: bool = Depends(require_admin)):
     """Manually refresh and durably archive the official NSE permitted-lot CSV."""
-    from .nse_lot_sizes import refresh_nse_lot_report, nse_lot_report_status
     try:
         result = refresh_nse_lot_report()
     except Exception as exc:

@@ -7,7 +7,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from .market_provider import feed
-from .learning_memory import storage_status
+from .learning_memory import ingest_daily_news, storage_status
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 security = HTTPBasic(auto_error=False)
@@ -66,3 +66,14 @@ def admin_refresh_market_data(_: bool = Depends(require_admin)):
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"Market data refresh failed: {str(exc)[:180]}")
     return {"status": feed.status(), "market": rows, "product_mode": "INFORMATION_ONLY"}
+
+
+
+@router.post("/learning/ingest")
+def admin_learning_ingest(_: bool = Depends(require_admin)):
+    """Run an authenticated manual RSS archive ingestion; never generates trade actions."""
+    try:
+        result = ingest_daily_news()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Learning ingestion failed: {str(exc)[:180]}")
+    return {"status": "completed", "result": result, "product_mode": "INFORMATION_ONLY"}

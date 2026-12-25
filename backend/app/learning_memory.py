@@ -16,6 +16,7 @@ from threading import Lock
 _mongo_client = None
 _mongo_db = None
 _mongo_lock = Lock()
+_sqlite_init_lock = Lock()
 _mongo_error = None
 
 def _now():
@@ -61,16 +62,19 @@ def _sqlite():
     # The configured LEARNING_DB_PATH must point to the same durable local volume
     # for every worker; use MongoDB Atlas when workers run on separate hosts.
     db.execute('PRAGMA busy_timeout=30000')
-    db.execute('PRAGMA journal_mode=WAL')
-    db.execute('PRAGMA synchronous=NORMAL')
-    db.execute("""CREATE TABLE IF NOT EXISTS records (
-        id TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL,
-        payload TEXT NOT NULL, user_id TEXT)""")
-    columns = {row[1] for row in db.execute("PRAGMA table_info(records)").fetchall()}
-    if "user_id" not in columns:
-        db.execute("ALTER TABLE records ADD COLUMN user_id TEXT")
-    db.execute("CREATE INDEX IF NOT EXISTS idx_records_user_kind_created ON records(user_id, kind, created_at)")
-    db.commit()
+    # Serialize first-time WAL/schema setup across threads sharing this process.
+    # SQLite's journal_mode pragma can otherwise race even with busy_timeout.
+    with _sqlite_init_lock:
+        db.execute('PRAGMA journal_mode=WAL')
+        db.execute('PRAGMA synchronous=NORMAL')
+        db.execute("""CREATE TABLE IF NOT EXISTS records (
+            id TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL,
+            payload TEXT NOT NULL, user_id TEXT)""")
+        columns = {row[1] for row in db.execute("PRAGMA table_info(records)").fetchall()}
+        if "user_id" not in columns:
+            db.execute("ALTER TABLE records ADD COLUMN user_id TEXT")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_records_user_kind_created ON records(user_id, kind, created_at)")
+        db.commit()
     return db
 
 def store_admin_session(token_hash: str, expires_at: float) -> None:

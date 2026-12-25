@@ -67,3 +67,27 @@ def test_reward_risk_endpoint_rejects_inconsistent_long_levels():
         params={"entry": 100, "stop": 105, "target": 110, "direction": "long"},
     )
     assert response.status_code == 422
+
+
+def test_portfolio_risk_aggregates_multiple_positions():
+    response = client.post("/api/risk/portfolio", json={"positions": [
+        {"symbol": "RELIANCE", "quantity": 10, "entry": 100, "stop": 95, "direction": "long"},
+        {"symbol": "HDFCBANK", "quantity": 5, "entry": 200, "stop": 210, "direction": "short"},
+    ]})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["position_count"] == 2
+    assert result["total_estimated_stop_risk"] == 100
+    assert result["total_gross_exposure"] == 2000
+
+
+def test_portfolio_risk_rejects_invalid_stop_direction():
+    response = client.post("/api/risk/portfolio", json={"positions": [
+        {"symbol": "RELIANCE", "quantity": 10, "entry": 100, "stop": 105, "direction": "long"}
+    ]})
+    assert response.status_code == 422
+
+
+def test_portfolio_risk_rejects_empty_positions():
+    response = client.post("/api/risk/portfolio", json={"positions": []})
+    assert response.status_code == 422

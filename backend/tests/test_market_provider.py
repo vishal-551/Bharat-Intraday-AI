@@ -109,3 +109,65 @@ def test_market_status_marks_recent_cached_candle_fresh():
 
     assert status["stale_series_count"] == 0
     assert status["latest_cached_series"][0]["freshness"] == "fresh"
+
+
+def test_market_status_reports_when_stale_cache_is_served_after_provider_error(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import time
+    from app.free_feed import FreeMarketFeed
+
+    feed = FreeMarketFeed()
+    feed._cache[("NIFTY 50", "5m")] = [{
+        "time": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+        "open": 100, "high": 101, "low": 99, "close": 100, "volume": 10,
+    }]
+    feed._cache_at[("NIFTY 50", "5m")] = time.time() - 60
+    monkeypatch.setattr(
+        "app.free_feed.yf.Ticker",
+        lambda symbol: type("Ticker", (), {
+            "history": lambda self, **kwargs: (_ for _ in ()).throw(RuntimeError("provider down"))
+        })(),
+    )
+
+    returned = feed.history("NIFTY 50", "5m")
+    status = feed.status()
+
+    assert returned[0]["close"] == 100
+    assert status["cache_fallback_active"] is True
+    assert status["fallback_cached_series"] == [
+        {"symbol": "NIFTY 50", "timeframe": "5m"}
+    ]
+    assert "RuntimeError" in status["last_error"]
+
+
+def test_successful_provider_refresh_clears_cache_fallback_flag(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import pandas as pd
+    import time
+    from app.free_feed import FreeMarketFeed
+
+    feed = FreeMarketFeed()
+    feed._cache[("NIFTY 50", "5m")] = [{
+        "time": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+        "open": 100, "high": 101, "low": 99, "close": 100, "volume": 10,
+    }]
+    feed._cache_at[("NIFTY 50", "5m")] = time.time() - 60
+    feed._fallback_active.add(("NIFTY 50", "5m"))
+    index = pd.DatetimeIndex([datetime.now(ZoneInfo("Asia/Kolkata"))])
+    frame = pd.DataFrame({
+        "Open": [101], "High": [102], "Low": [100], "Close": [101.5], "Volume": [20],
+    }, index=index)
+    monkeypatch.setattr(
+        "app.free_feed.yf.Ticker",
+        lambda symbol: type("Ticker", (), {"history": lambda self, **kwargs: frame})(),
+    )
+
+    refreshed = feed.history("NIFTY 50", "5m")
+    status = feed.status()
+
+    assert refreshed[0]["close"] == 101.5
+    assert status["cache_fallback_active"] is False
+    assert status["fallback_cached_series"] == []
+    assert status["last_error"] is None

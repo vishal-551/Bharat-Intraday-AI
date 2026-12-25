@@ -52,8 +52,9 @@ def test_admin_status_never_returns_secret_values(monkeypatch):
     result = admin.admin_status(True)
     serialized = str(result)
     assert result["authenticated"] is True
-    assert result["ai"]["api_key_present"] is True
-    assert result["ai"]["model"] == "test-model"
+    assert result["services"]["ai_research"] == "configured_unverified"
+    assert "ai" not in result
+    assert "market_data" not in result
     assert "test-openai-secret" not in serialized
     assert "strong-test-secret" not in serialized
 
@@ -126,13 +127,13 @@ def test_agent_health_distinguishes_configured_from_verified(monkeypatch):
     })
     result = admin.admin_agent_health(True)
     assert result["mode"] == "INFORMATION_ONLY"
-    assert result["checks"]["ai_configuration"]["ok"] is False
-    assert result["checks"]["ai_configuration"]["state"] == "configured_unverified"
-    assert result["checks"]["ai_configuration"]["connection_verified"] is False
-    assert result["checks"]["market_data"]["fresh"] is False
-    assert result["checks"]["market_data"]["state"] == "stale_data"
-    assert result["checks"]["persistent_memory"]["ok"] is False
-    assert result["overall_state"] == "degraded_or_setup_required"
+    assert result["checks"]["ai_research"]["ok"] is True
+    assert result["checks"]["ai_research"]["state"] == "configured_unverified"
+    assert result["checks"]["market_data"]["state"] == "needs_attention"
+    assert result["checks"]["saved_research"]["ok"] is False
+    assert result["overall_state"] == "needs_attention"
+    assert "provider" not in str(result)
+    assert "key_present" not in str(result)
 
 
 def test_agent_health_reports_missing_ai_configuration(monkeypatch):
@@ -144,9 +145,9 @@ def test_agent_health_reports_missing_ai_configuration(monkeypatch):
         "persistent_store_connected": False, "storage": "sqlite_local"
     })
     result = admin.admin_agent_health(True)
-    assert result["checks"]["ai_configuration"]["state"] == "not_configured"
-    assert result["checks"]["ai_configuration"]["key_present"] is False
-    assert result["overall_state"] == "degraded_or_setup_required"
+    assert result["checks"]["ai_research"]["state"] == "limited_mode"
+    assert "key_present" not in str(result)
+    assert result["overall_state"] == "needs_attention"
 
 
 def test_admin_market_refresh_sanitizes_provider_exception(monkeypatch):

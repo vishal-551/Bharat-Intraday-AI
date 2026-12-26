@@ -48,7 +48,7 @@ class MarketProviderManager:
 
     def history(self, symbol: str, interval: str = "5m", period: str | None = None):
         # Keep the existing public interface stable for all API routes.
-        return self.yahoo.history(symbol, interval, period=period)
+        return self.yahoo.history(symbol, interval, period=period) if period is not None else self.yahoo.history(symbol, interval)
 
     def snapshot(self):
         return self.yahoo.snapshot()

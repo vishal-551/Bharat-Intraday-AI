@@ -157,3 +157,16 @@ aside{box-shadow:0 8px 28px rgba(0,0,0,.22)}
 .paper-order-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.paper-order-grid label{display:flex;flex-direction:column;gap:6px;color:#a9c2d5;font-size:12px}.paper-order-grid input,.paper-order-grid select{width:100%;min-width:0}
 .paper-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid rgba(57,231,255,.15)}.paper-row small{color:#91a6bd}.paper-note{color:#54ffb4}
 @media(max-width:650px){.terminal-toolbar{align-items:stretch;flex-direction:column}.terminal-controls{display:grid;grid-template-columns:1fr 1fr}.terminal-controls>*{width:100%}.paper-order-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-top>strong{font-size:15px}.paper-row{grid-template-columns:1fr 1fr}.paper-row small{grid-column:1/-1}}
+
+/* Compact chart-integrated paper trading panel */
+.chart-paper-dock{margin:10px 0 18px;border:1px solid rgba(57,231,255,.25);border-radius:11px;background:#0b1727;overflow:hidden}
+.chart-paper-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px}
+.chart-paper-head>div{display:flex;align-items:center;gap:10px;min-width:0}.chart-paper-head b{font-size:13px;color:#e8f7ff}.chart-paper-head small{font-size:10px;color:#91a6bd}
+.chart-paper-head button{padding:7px 11px;font-size:11px;min-height:32px}
+.chart-paper-body{border-top:1px solid rgba(57,231,255,.14);padding:11px 12px}
+.paper-balance{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:#9bb1c4;margin-bottom:10px}.paper-balance b{color:#54ffb4;font-size:15px}.paper-balance span{margin-left:auto}
+.paper-ticket{display:grid;grid-template-columns:130px minmax(90px,1fr) minmax(120px,1fr) auto;gap:8px;align-items:end}
+.paper-ticket label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#9bb1c4}.paper-ticket input{width:100%;min-width:0;padding:8px 9px}
+.paper-side{display:flex;gap:4px}.paper-side button{flex:1;padding:9px 12px;font-size:12px}.paper-side .buy-active,.paper-buy{background:#116c52;border-color:#29c99a;color:white}.paper-side .sell-active,.paper-sell{background:#8d3046;border-color:#ff7189;color:white}.paper-ticket>button{min-height:37px;padding:8px 14px;font-size:12px}
+.paper-feedback{display:block;color:#54ffb4;margin-top:8px}.paper-history{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid rgba(57,231,255,.12);font-size:10px;color:#91a6bd}.paper-history b{color:#d8faff}.paper-history span{color:#c5d7e6}
+@media(max-width:600px){.chart-paper-head small{display:none}.paper-balance span{width:100%;margin-left:0}.paper-ticket{grid-template-columns:1fr 1fr}.paper-side{grid-column:1/-1}.paper-ticket>button{width:100%}.paper-history{align-items:flex-start;flex-direction:column;gap:5px}}

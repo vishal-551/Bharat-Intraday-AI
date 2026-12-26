@@ -207,3 +207,6 @@ aside{box-shadow:0 8px 28px rgba(0,0,0,.22)}
 .chart-psychology{grid-column:1/-1}.chart-paper-dock{margin:8px 0}
 @media(max-width:850px){.chart-intelligence{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chart-context-grid{grid-template-columns:1fr}.chart-news{grid-column:2}.chart-mtf{grid-column:2}}
 @media(max-width:620px){.chart-intelligence{grid-template-columns:1fr}.chart-intelligence-head,.chart-chief,.chart-agent-status,.chart-context-grid,.chart-mtf,.chart-news,.chart-psychology{grid-column:1}.chart-news{max-height:190px}.chart-canvas{height:360px}.chart-context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-intelligence-head{align-items:flex-start;flex-wrap:wrap}.chart-chief{grid-template-columns:1fr}.chart-chief>strong{grid-row:auto}}
+
+.chart-agent-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.chart-agent-actions button{font-size:10px;padding:7px 9px}.market-agent-hero{display:flex;align-items:center;gap:16px}.chotu-agent{max-width:900px}.chart-intelligence-head>div{display:flex;flex-direction:column;gap:3px}.chart-intelligence-head small{font-size:10px;color:#91a9bd}
+@media(max-width:620px){.chart-agent-actions{width:100%;justify-content:flex-start}.chart-agent-actions button{flex:1}.market-agent-hero{align-items:flex-start;gap:10px}}

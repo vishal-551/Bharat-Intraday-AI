@@ -593,6 +593,38 @@ def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5
     return team
 
 
+@app.get("/api/market-agent/{symbol}")
+def market_agent_output(symbol: str, timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$")):
+    """Public chart-scoped synthesis; excludes private journal/workspace data."""
+    from .agents import run_specialist_agents, build_chief_assessment
+    key = symbol.strip().upper()
+    if key not in feed.status()["symbols"]:
+        raise HTTPException(404, "Selected instrument is not supported")
+    try:
+        bars = feed.history(key, timeframe)
+        if len(bars) < 25:
+            raise HTTPException(503, "Insufficient candles for a reliable research summary")
+        technical = [build_signal(key, pd.DataFrame(bars), timeframe)]
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(503, str(exc))
+    snapshot = market()
+    news = get_briefing(None, 30)
+    status = feed.data_agent_report()
+    team = run_specialist_agents(market=snapshot, technical=technical, news=news,
+        journal_insights={}, data_status=status)
+    team["multi_timeframe"] = {}
+    for interval in ("5m", "15m", "60m"):
+        try:
+            frame = feed.history(key, interval)
+            team["multi_timeframe"][interval] = build_signal(key, pd.DataFrame(frame), interval) if len(frame) >= 25 else {"status":"insufficient_candles"}
+        except (RuntimeError, ValueError):
+            team["multi_timeframe"][interval] = {"status":"unavailable"}
+    team["chief_agent"] = build_chief_assessment(team)
+    team["requested_symbol"] = key
+    team["research_timeframe"] = timeframe
+    return team
+
+
 @app.get("/api/research/briefing")
 def research_briefing(q:str|None=None,limit:int=25): return get_briefing(q,limit)
 @app.get("/api/knowledge/library")

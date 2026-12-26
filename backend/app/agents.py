@@ -54,3 +54,43 @@ def run_specialist_agents(*, market: dict, technical: list, news: dict, journal_
         "journal_insights":journal_insights,
         "disclaimer":"Agents are explainable research checklists, not independent human experts, psychological diagnosis, financial advice, forecasts or trade instructions. No broker execution.",
     }
+
+
+def build_chief_assessment(team: dict) -> dict:
+    """Combine specialist checklists into a conservative, explainable research gate."""
+    agents = team.get("agents", []) if isinstance(team, dict) else []
+    by_id = {item.get("id"): item for item in agents if isinstance(item, dict)}
+    technical = by_id.get("technical", {})
+    market = by_id.get("market", {})
+    event = by_id.get("event", {})
+    data = by_id.get("data_quality", {})
+    risk = by_id.get("risk", {})
+    blockers = []
+    if market.get("status") == "insufficient_data":
+        blockers.append("Market observations are unavailable.")
+    if technical.get("status") == "insufficient_data":
+        blockers.append("Technical observations are unavailable.")
+    if data.get("status") == "attention":
+        blockers.append("Market data freshness or connectivity needs attention.")
+    if event.get("status") == "no_items_returned":
+        blockers.append("No news items were returned; event risk is unverified.")
+    if risk.get("status") != "process_check":
+        blockers.append("Risk process has not been fully assessed.")
+    return {
+        "name": "Chief Trading Intelligence Agent",
+        "mode": "CONSERVATIVE_RESEARCH_GATE",
+        "decision": "WAIT_FOR_VERIFICATION" if blockers else "RESEARCH_REVIEW_REQUIRED",
+        "summary": ("Do not treat this run as an actionable setup. Resolve the evidence gaps first."
+                    if blockers else "Specialist checks are available, but a human must verify the setup and risk plan."),
+        "blockers": blockers,
+        "contributing_agents": [item.get("id") for item in agents],
+        "required_before_paper_experiment": [
+            "Verify live exchange-grade price and candle timestamps.",
+            "Confirm the technical thesis, entry trigger and invalidation level.",
+            "Review current news and scheduled events from original sources.",
+            "Calculate position size, stop risk, costs and available capital.",
+            "Check the trader's pre-trade psychology checklist."
+        ],
+        "no_trade_authorization": True,
+        "disclaimer": "This is an evidence-quality gate for research only, not a BUY/SELL recommendation or broker instruction."
+    }

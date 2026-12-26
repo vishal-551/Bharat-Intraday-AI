@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createChart,CandlestickSeries,LineSeries,HistogramSeries} from 'lightweight-charts';
 
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
-export default function MarketChart({symbol,timeframe,onStatus}){
+export default function MarketChart({symbol,timeframe,onStatus,onPrice}){
  const host=useRef(null),chartRef=useRef(null),[state,setState]=useState('Loading candles…'),[show,setShow]=useState({ema:true,vwap:true,volume:true});
  useEffect(()=>{
   if(!host.current)return;
@@ -23,7 +23,7 @@ export default function MarketChart({symbol,timeframe,onStatus}){
     const json=await res.json();if(!res.ok)throw new Error(json.detail||'Market data unavailable');
     const rows=(json.candles||[]).map(x=>({...x,time:Math.floor(new Date(x.time).getTime()/1000)})).filter(x=>Number.isFinite(x.time)&&x.open&&x.high&&x.low&&x.close);
     if(!rows.length)throw new Error('Provider ne candles return nahi kiye.');
-    candles.setData(rows);
+    candles.setData(rows);onPrice?.(rows[rows.length-1].close);
     const ema=(period)=>{let k=2/(period+1),v=rows[0].close;return rows.map((x,i)=>{v=i?x.close*k+v*(1-k):x.close;return {time:x.time,value:v}})};
     ema9.setData(ema(9));ema20.setData(ema(20));
     let pv=0,vol=0,lastDay='';

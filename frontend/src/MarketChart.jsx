@@ -13,7 +13,7 @@ export default function MarketChart({symbol,timeframe,onStatus,onPrice,paperConn
   const ema20=chart.addSeries(LineSeries,{color:'#66aaff',lineWidth:2,priceLineVisible:false,lastValueVisible:true});
   const vwap=chart.addSeries(LineSeries,{color:'#c18cff',lineWidth:2,priceLineVisible:false,lastValueVisible:true});
   const volume=chart.addSeries(HistogramSeries,{priceFormat:{type:'volume'},priceScaleId:'volume',priceLineVisible:false,lastValueVisible:false});
-  chartRef.current={chart,candles,ema9,ema20,vwap,volume};
+  const markerPlugin=createSeriesMarkers(candles,[]);\n  chartRef.current={chart,candles,ema9,ema20,vwap,volume,markerPlugin,levelLines:[],latestTime:null};
   chart.priceScale('volume').applyOptions({scaleMargins:{top:.82,bottom:0}});
   let active=true;
   (async()=>{

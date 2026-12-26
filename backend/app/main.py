@@ -622,6 +622,9 @@ def market_agent_output(symbol: str, timeframe: str = Query(default="15m", patte
     team["chief_agent"] = build_chief_assessment(team)
     team["requested_symbol"] = key
     team["research_timeframe"] = timeframe
+    # Curated book notes and official free learning resources are server-side research context.
+    team["learning_context"] = {"books": library()["books"], "open_resources": library()["open_resources"], "psychology": psychology()["biases"]}
+    team["knowledge_notice"] = "Metadata and original study notes only; no copyrighted book chapters are copied."
     return team
 
 

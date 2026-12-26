@@ -241,3 +241,10 @@ aside{box-shadow:0 8px 28px rgba(0,0,0,.22)}
    Data-source caveats remain in the footer and relevant data details. */
 .notice{display:none!important}
 footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-align:center;color:#91a6bb;font-size:11px;letter-spacing:.35px}
+
+
+/* Compact, honest feed-health indicator */
+.feed-health{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:9px;line-height:1.35;color:#a9bfd0;overflow-wrap:anywhere}
+.feed-health i{display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#d6a84d;box-shadow:0 0 7px currentColor}
+.feed-health-warn i{background:#d6a84d;color:#d6a84d}
+.feed-health-down i{background:#ef6878;color:#ef6878}

@@ -151,6 +151,29 @@ class FreeMarketFeed:
                 return old.copy()
             raise RuntimeError("Free market-data provider unavailable: " + self.last_error) from exc
 
+    def data_agent_report(self):
+        """Machine-readable feed-health report; never labels this unofficial feed as exchange-live."""
+        report = self.status()
+        report["agent"] = "Bharat Trade Market Data Agent"
+        report["agent_state"] = (
+            "SOURCE_UNVERIFIED" if report.get("connected") else "NO_DATA"
+        )
+        report["live_exchange_verified"] = False
+        report["real_time_guaranteed"] = False
+        report["checks"] = {
+            "provider_connected": bool(report.get("connected")),
+            "recent_candles_available": bool(report.get("fresh")),
+            "stale_series_detected": bool(report.get("stale_series_count")),
+            "fallback_cache_in_use": bool(report.get("cache_fallback_active")),
+            "exchange_source_verified": False,
+        }
+        report["operator_message"] = (
+            "Unofficial provider data only. Do not assume real-time exchange accuracy."
+            if report.get("connected") else
+            "No market data currently available. Trading research must wait."
+        )
+        return report
+
     def snapshot(self):
         rows = []
         for symbol in SYMBOLS:

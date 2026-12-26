@@ -562,7 +562,7 @@ def specialist_agent_catalog():
 @app.get("/api/agents/run")
 def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"), user: dict = Depends(current_user)):
     """Run the explainable specialist research checklist team on current supplied context."""
-    from .agents import run_specialist_agents
+    from .agents import run_specialist_agents, build_chief_assessment
     snapshot=market()
     technical=[]
     for item in snapshot.get("indices",[]):
@@ -574,8 +574,10 @@ def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5
         except (RuntimeError,ValueError):
             technical.append({"symbol":symbol,"status":"unavailable"})
     news=get_briefing(None,30)
-    return run_specialist_agents(market=snapshot,technical=technical,news=news,
+    team=run_specialist_agents(market=snapshot,technical=technical,news=news,
         journal_insights=learning_insights(200, user_id=user["id"]),data_status=feed.status())
+    team["chief_agent"]=build_chief_assessment(team)
+    return team
 
 
 @app.get("/api/research/briefing")

@@ -248,3 +248,20 @@ footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-alig
 .feed-health i{display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#d6a84d;box-shadow:0 0 7px currentColor}
 .feed-health-warn i{background:#d6a84d;color:#d6a84d}
 .feed-health-down i{background:#ef6878;color:#ef6878}
+
+
+/* One concise, chart-anchored Market Agent decision panel */
+.market-agent-output{margin:12px 0;padding:14px;border:1px solid rgba(70,190,180,.28);border-radius:12px;background:linear-gradient(145deg,rgba(10,35,46,.96),rgba(9,20,34,.98));box-shadow:0 8px 26px rgba(0,0,0,.16)}
+.market-agent-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.market-agent-heading small{font-size:9px;letter-spacing:1px;color:#70c8c5}
+.market-agent-heading h2{margin:5px 0;font-size:17px}
+.market-agent-heading>strong{padding:7px 10px;border-radius:7px;font-size:10px;letter-spacing:.4px;background:rgba(205,166,75,.12);color:#edc66f;border:1px solid rgba(205,166,75,.3)}
+.market-agent-heading>strong.agent-watch{background:rgba(50,180,135,.12);color:#76dfb5;border-color:rgba(50,180,135,.35)}
+.market-agent-output>p{color:#c4d4e2;font-size:12px;line-height:1.55}
+.market-agent-output .grid{margin:10px 0}
+.market-agent-output .grid article{background:rgba(6,18,30,.72);border:1px solid rgba(120,160,190,.14);border-radius:8px;padding:9px}
+.market-agent-output .grid article small{display:block;color:#89a7bb;font-size:9px}
+.market-agent-output .grid article b{display:block;margin-top:5px;font-size:12px;color:#e8f5ff;overflow-wrap:anywhere}
+.market-agent-output h3{margin:13px 0 7px;font-size:12px;color:#a9c9d9}
+.market-agent-output>small{display:block;margin-top:9px;color:#91a9ba;font-size:10px;line-height:1.5}
+@media(max-width:620px){.market-agent-output{padding:11px}.market-agent-heading h2{font-size:15px}.market-agent-heading>strong{font-size:9px}}

@@ -52,6 +52,34 @@ def run_specialist_agents(*, market: dict, technical: list, news: dict, journal_
             {"id":"education","name":"Learning Coach Agent","status":"available","findings":[{"journal_insights_available":bool(journal_insights),"message":"Use journal reviews to identify process improvements, not to promise a profitable edge."}],"next_checks":["Record thesis, evidence, invalidation condition and outcome review for each research exercise."]},
         ],
         "journal_insights":journal_insights,
+        "chart_context": {
+            "market": [
+                {"symbol": item.get("symbol"), "price": item.get("price"),
+                 "change_pct": item.get("change_pct"), "timestamp": item.get("timestamp")}
+                for item in symbols if isinstance(item, dict)
+            ],
+            "technical": [
+                {"symbol": item.get("symbol"), "timeframe": item.get("timeframe"),
+                 "classification": item.get("classification"),
+                 "last_price": item.get("last_price"), "timestamp": item.get("timestamp"),
+                 "confluence": item.get("confluence"), "observations": item.get("observations"),
+                 "indicators": item.get("indicators"), "reference_levels": item.get("reference_levels"),
+                 "market_structure": item.get("market_structure")}
+                for item in observations
+            ],
+            "news": [
+                {"title": item.get("title"), "url": item.get("url"),
+                 "published_at": item.get("published_at"),
+                 "publisher_feed": item.get("publisher_feed"),
+                 "event_categories": item.get("event_categories"),
+                 "sentiment": item.get("sentiment", {}).get("label") if isinstance(item.get("sentiment"), dict) else None}
+                for item in headlines[:6]
+            ],
+            "psychology_checks": psychology,
+            "data_quality_checks": data_checks,
+            "source_status": data_status,
+            "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+        },
         "disclaimer":"Agents are explainable research checklists, not independent human experts, psychological diagnosis, financial advice, forecasts or trade instructions. No broker execution.",
     }
 

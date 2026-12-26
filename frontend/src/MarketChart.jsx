@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createChart,CandlestickSeries,LineSeries,HistogramSeries} from 'lightweight-charts';
 
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
-export default function MarketChart({symbol,timeframe,onStatus,onPrice}){
+export default function MarketChart({symbol,timeframe,onStatus,onPrice,paperConnected=false,onConnect,signal,onPaperOrder}){
  const host=useRef(null),chartRef=useRef(null),[state,setState]=useState('Loading candles…'),[show,setShow]=useState({ema:true,vwap:true,volume:true});
  useEffect(()=>{
   if(!host.current)return;
@@ -36,5 +36,5 @@ export default function MarketChart({symbol,timeframe,onStatus,onPrice}){
   return()=>{active=false;window.removeEventListener('resize',resize);chart.remove();chartRef.current=null};
  },[symbol,timeframe]);
  useEffect(()=>{const s=chartRef.current;if(!s)return;s.ema9.applyOptions({visible:show.ema});s.ema20.applyOptions({visible:show.ema});s.vwap.applyOptions({visible:show.vwap});s.volume.applyOptions({visible:show.volume});},[show]);
- return <section className="chart-panel"><div className="chart-head"><div><h2>{symbol} · {timeframe}</h2><small>OHLC candles · India market session time</small></div><div className="chart-toggles">{Object.keys(show).map(k=><button key={k} className={show[k]?'selected':''} onClick={()=>setShow(p=>({...p,[k]:!p[k]}))}>{k.toUpperCase()}</button>)}</div></div><div ref={host} className="chart-canvas"/>{state&&<div className="chart-state">{state}</div>}<p className="hint">Candles and calculated EMA/VWAP overlays are research visuals. Free provider data may be delayed or unavailable; not exchange-grade.</p></section>
+ return <section className="chart-panel"><div className="chart-head"><div><h2>{symbol} · {timeframe}</h2><small>OHLC candles · India market session time</small></div><div className="chart-toggles">{Object.keys(show).map(k=><button key={k} className={show[k]?'selected':''} onClick={()=>setShow(p=>({...p,[k]:!p[k]}))}>{k.toUpperCase()}</button>)}</div></div><div className="chart-stage"><div ref={host} className="chart-canvas"/>{signal&&<div className="agent-chart-chip"><b>AI RESEARCH</b><strong>{signal.label}</strong><small>{signal.detail}</small></div>}{paperConnected&&<div className="chart-order-overlay"><span>Paper Trading connected</span><div><button className="overlay-buy" onClick={()=>onPaperOrder?.('BUY')}>BUY</button><button className="overlay-sell" onClick={()=>onPaperOrder?.('SELL')}>SELL</button></div></div>}</div>{state&&<div className="chart-state">{state}</div>}<p className="hint">Candles and calculated EMA/VWAP overlays are research visuals. Free provider data may be delayed or unavailable; not exchange-grade.</p></section>
 }

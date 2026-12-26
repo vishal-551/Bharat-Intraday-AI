@@ -103,6 +103,10 @@ def health():
     return {"status":"ok","product_mode":"INFORMATION_ONLY","timezone":"Asia/Kolkata","market_data":"FREE_UNOFFICIAL"}
 @app.get("/api/market-data/status")
 def market_data_status(): return feed.status()
+@app.get("/api/market-data/agent")
+def market_data_agent_report():
+    """Expose data-source health and freshness without claiming exchange-grade real-time data."""
+    return feed.data_agent_report()
 @app.post("/api/market-data/refresh", dependencies=[Depends(require_admin)])
 def refresh_market_data():
     rows=feed.snapshot()

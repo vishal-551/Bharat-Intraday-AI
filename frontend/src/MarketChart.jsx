@@ -3,7 +3,7 @@ import {createChart,CandlestickSeries,LineSeries,HistogramSeries,createSeriesMar
 
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'')+'/api';
 export default function MarketChart({symbol,timeframe,onStatus,onPrice,paperConnected=false,onConnect,signal,onPaperOrder,analysis,agentContext,onRunResearch,onEnableAlerts,alertsEnabled=false,researchBusy=false}){
- const host=useRef(null),chartRef=useRef(null),[state,setState]=useState('Loading candles…'),[show,setShow]=useState({ema:true,vwap:true,volume:true}),[range,setRange]=useState('1d');
+ const host=useRef(null),chartRef=useRef(null),[state,setState]=useState('Loading candles…'),[show,setShow]=useState({ema:false,vwap:false,volume:true}),[range,setRange]=useState('1d');
  useEffect(()=>{
   if(!host.current)return;
   const chart=createChart(host.current,{autoSize:true,layout:{background:{color:'#0d1929'},textColor:'#a9bacd'},grid:{vertLines:{color:'#1c3046'},horzLines:{color:'#1c3046'}},rightPriceScale:{borderColor:'#2a4059'},timeScale:{borderColor:'#2a4059',timeVisible:true,secondsVisible:false},crosshair:{mode:1}});

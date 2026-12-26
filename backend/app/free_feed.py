@@ -78,7 +78,7 @@ class FreeMarketFeed:
             "product_mode": "INFORMATION_ONLY",
         }
 
-    def history(self, symbol: str, interval: str = "5m"):
+    def history(self, symbol: str, interval: str = "5m", period: str | None = None):
         key = symbol.upper()
         if key not in SYMBOLS:
             raise ValueError("Unsupported symbol")
@@ -91,9 +91,14 @@ class FreeMarketFeed:
                 return cached.copy()
         ticker = SYMBOLS[key]
         try:
-            period = {"5m": "30d", "15m": "60d", "60m": "2y"}[interval]
+            allowed_intervals = {"1m","2m","5m","15m","30m","60m","1d","1wk","1mo"}
+            if interval not in allowed_intervals:
+                raise ValueError("Unsupported chart interval")
+            selected_period = period or {"1m":"7d","2m":"60d","5m":"30d","15m":"60d","30m":"60d","60m":"730d","1d":"5y","1wk":"10y","1mo":"max"}[interval]
+            if selected_period not in {"1d","5d","1mo","3mo","ytd","1y","5y","10y","max","730d","60d","30d","7d"}:
+                raise ValueError("Unsupported chart range")
             frame = yf.Ticker(ticker).history(
-                period=period, interval=interval, auto_adjust=False,
+                period=selected_period, interval=interval, auto_adjust=False,
                 prepost=False, actions=False
             )
             if frame is None or frame.empty:

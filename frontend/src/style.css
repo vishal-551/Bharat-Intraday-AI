@@ -189,3 +189,21 @@ aside{box-shadow:0 8px 28px rgba(0,0,0,.22)}
 .chart-psychology{margin-top:8px;border-top:1px solid rgba(57,231,255,.12);padding-top:8px}.chart-psychology summary{font-size:10px;color:#93dbe3;cursor:pointer}.chart-psychology p{font-size:10px;color:#a9bacd;margin:6px 0;line-height:1.4}
 
 .chart-mtf{margin:10px 0;padding:9px;border:1px solid rgba(99,171,255,.18);border-radius:8px;background:rgba(15,34,54,.62)}.chart-mtf>b{font-size:11px;color:#d9efff}.chart-mtf>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0}.chart-mtf>div>span{display:flex;flex-direction:column;gap:3px;padding:7px;border-radius:6px;background:#0b1b2b;min-width:0}.chart-mtf small{font-size:9px;color:#62d8e4}.chart-mtf strong{font-size:10px;color:#d8e8f4;text-transform:capitalize;overflow-wrap:anywhere}.chart-mtf em{font-size:9px;color:#9bb2c4;font-style:normal}.chart-mtf>small{font-size:9px;color:#9bb2c4}
+
+/* Professional trading-terminal information density */
+.chart-panel{margin:10px 0 8px;padding:12px;background:linear-gradient(145deg,#0d1929,#0a1524);border-color:#233b55}
+.chart-canvas{height:clamp(340px,48vh,560px);margin-top:8px}
+.chart-intelligence{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:8px;margin-top:9px;padding:9px;background:#091522;border:1px solid #223b53;border-radius:10px;align-items:start}
+.chart-intelligence-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:7px;border-bottom:1px solid #22374c}
+.chart-chief{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;padding:10px;border-radius:8px;background:linear-gradient(100deg,#11283a,#102033);border:1px solid #28455e}
+.chart-chief>strong{grid-row:span 2;align-self:center;color:#63dfb0;font-size:12px;max-width:150px}
+.chart-chief>span{font-size:12px;color:#d8e6f2}.chart-chief>small{font-size:10px;color:#e4bd7a}
+.chart-agent-status{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.chart-context-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.chart-context-grid>div,.chart-mtf,.chart-news,.chart-psychology{margin:0;padding:9px;background:#0d1e2e;border:1px solid #203b53;border-radius:8px;min-width:0}
+.chart-context-grid>div{display:flex;flex-direction:column;gap:5px}.chart-context-grid span{font-size:10px;color:#a9bfd0}
+.chart-mtf{grid-column:2;grid-row:auto}.chart-news{grid-column:2;grid-row:auto;max-height:230px;overflow:auto}
+.chart-news>a{display:block;padding:7px 0;border-bottom:1px solid #1c3448;color:#d9e7f3;text-decoration:none;font-size:11px}.chart-news>a small{display:block;margin-top:3px;color:#8da7bc;font-size:9px}
+.chart-psychology{grid-column:1/-1}.chart-paper-dock{margin:8px 0}
+@media(max-width:850px){.chart-intelligence{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chart-context-grid{grid-template-columns:1fr}.chart-news{grid-column:2}.chart-mtf{grid-column:2}}
+@media(max-width:620px){.chart-intelligence{grid-template-columns:1fr}.chart-intelligence-head,.chart-chief,.chart-agent-status,.chart-context-grid,.chart-mtf,.chart-news,.chart-psychology{grid-column:1}.chart-news{max-height:190px}.chart-canvas{height:360px}.chart-context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-intelligence-head{align-items:flex-start;flex-wrap:wrap}.chart-chief{grid-template-columns:1fr}.chart-chief>strong{grid-row:auto}}

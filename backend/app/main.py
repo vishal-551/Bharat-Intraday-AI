@@ -560,23 +560,30 @@ def specialist_agent_catalog():
 
 
 @app.get("/api/agents/run")
-def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"), user: dict = Depends(current_user)):
-    """Run the explainable specialist research checklist team on current supplied context."""
+def run_specialist_agent_team(timeframe: str = Query(default="15m", pattern="^(5m|15m|60m)$"), symbol: str | None = Query(default=None, max_length=40), user: dict = Depends(current_user)):
+    """Run specialist research for the selected chart symbol and Indian index context."""
     from .agents import run_specialist_agents, build_chief_assessment
     snapshot=market()
+    symbols=[item.get("symbol") for item in snapshot.get("indices",[]) if item.get("symbol")]
+    if symbol:
+        requested=symbol.strip().upper()
+        if requested not in feed.status()["symbols"]:
+            raise HTTPException(404,"Selected chart symbol is not in the supported watchlist")
+        symbols.insert(0,requested)
+    symbols=list(dict.fromkeys(symbols))
     technical=[]
-    for item in snapshot.get("indices",[]):
-        symbol=item.get("symbol")
-        if not symbol: continue
+    for current_symbol in symbols:
         try:
-            bars=feed.history(symbol,timeframe)
-            technical.append(build_signal(symbol,pd.DataFrame(bars),timeframe) if len(bars)>=25 else {"symbol":symbol,"status":"insufficient_candles"})
+            bars=feed.history(current_symbol,timeframe)
+            technical.append(build_signal(current_symbol,pd.DataFrame(bars),timeframe) if len(bars)>=25 else {"symbol":current_symbol,"status":"insufficient_candles"})
         except (RuntimeError,ValueError):
-            technical.append({"symbol":symbol,"status":"unavailable"})
+            technical.append({"symbol":current_symbol,"status":"unavailable"})
     news=get_briefing(None,30)
     team=run_specialist_agents(market=snapshot,technical=technical,news=news,
         journal_insights=learning_insights(200, user_id=user["id"]),data_status=feed.status())
     team["chief_agent"]=build_chief_assessment(team)
+    team["requested_symbol"]=symbol.strip().upper() if symbol else None
+    team["research_timeframe"]=timeframe
     return team
 
 

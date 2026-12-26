@@ -53,6 +53,10 @@ export default function MarketChart({symbol,timeframe,onStatus,onPrice,paperConn
     chartRef.current.candles.setData(rows);
     chartRef.current.latestTime=rows[rows.length-1].time;
     onPrice?.(rows[rows.length-1].close);
+    const ema=(period)=>{let k=2/(period+1),v=rows[0].close;return rows.map((x,i)=>{v=i?x.close*k+v*(1-k):x.close;return {time:x.time,value:v}})};
+    chartRef.current.ema9?.setData(ema(9));chartRef.current.ema20?.setData(ema(20));
+    let pv=0,volSum=0,lastDay='';
+    chartRef.current.vwap?.setData(rows.map(x=>{const day=new Date(x.time*1000).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});if(day!==lastDay){pv=0;volSum=0;lastDay=day}const typical=(x.high+x.low+x.close)/3;pv+=typical*x.volume;volSum+=x.volume;return {time:x.time,value:volSum?pv/volSum:x.close}}));
     const vol=chartRef.current.volume;
     if(vol)vol.setData(rows.map(x=>({time:x.time,value:x.volume||0,color:x.close>=x.open?'#237d68aa':'#a83e58aa'})));
     if(healthRes.ok){const health=await healthRes.json();if(active)setFeedHealth(health);}

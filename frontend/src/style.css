@@ -295,3 +295,26 @@ footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-alig
 .live-news-expanded{padding:0 12px 12px;border-top:1px solid rgba(105,145,175,.14)}
 .live-news-expanded .live-news-heading{padding-top:10px}
 @media(max-width:620px){.live-news-toggle{padding:8px 10px}.live-news-toggle-icon{width:25px;height:25px}}
+
+
+/* Chart-side paper trading order rail */
+.chart-stage{position:relative;display:flex;align-items:stretch;gap:8px;min-height:390px}
+.chart-canvas{flex:1;min-width:0;min-height:390px}
+.chart-paper-side{width:112px;flex:0 0 112px;align-self:center;display:flex;flex-direction:column;gap:8px;padding:10px 8px;border:1px solid rgba(105,155,190,.22);border-radius:10px;background:rgba(8,20,34,.96);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.chart-paper-side-head{display:flex;flex-direction:column;gap:3px}
+.chart-paper-side-head b{font-size:11px;color:#e4f2fc}
+.chart-paper-side-head small,.chart-paper-side>small{font-size:8px;color:#849eb2;letter-spacing:.5px}
+.chart-paper-side-status{font-size:9px;color:#5ed6a5}
+.chart-paper-side button{width:100%;min-height:31px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer}
+.chart-paper-side .side-buy{background:#147c5d;border:1px solid #2fc79a;color:white}
+.chart-paper-side .side-sell{background:#9b3348;border:1px solid #ed6d83;color:white}
+.chart-paper-side .side-connect{background:#123d50;border:1px solid #277c91;color:#b9f1f3}
+.chart-paper-side .side-disconnect{background:transparent;border:1px solid rgba(130,160,185,.25);color:#9cb2c5;font-size:9px}
+.chart-order-overlay{display:none}
+.chart-paper-dock{margin-top:8px;border:1px solid rgba(90,145,180,.22);border-radius:10px;background:rgba(10,24,40,.92);overflow:hidden}
+.chart-paper-head{min-height:42px;padding:7px 11px}
+.chart-paper-head b{font-size:11px}
+.chart-paper-head small{font-size:9px}
+.chart-paper-head button{font-size:10px;padding:7px 10px}
+.chart-paper-body{padding:12px}
+@media(max-width:620px){.chart-stage{min-height:300px;gap:5px}.chart-canvas{min-height:300px}.chart-paper-side{width:82px;flex-basis:82px;padding:7px 5px;gap:6px}.chart-paper-side-head b{font-size:9px}.chart-paper-side button{min-height:29px;font-size:9px}.chart-paper-side>small{font-size:7px}}

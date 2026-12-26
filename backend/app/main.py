@@ -114,12 +114,14 @@ def market():
 @app.get("/api/watchlist")
 def watchlist(): return {"symbols":list(feed.status()["symbols"])}
 @app.get("/api/candles/{symbol}")
-def candles(symbol:str,timeframe:str=Query(default="5m",pattern="^(5m|15m|60m)$")):
+def candles(symbol:str,timeframe:str=Query(default="5m",pattern="^(1m|2m|5m|15m|30m|60m)$"),period:str=Query(default="1d",pattern="^(1d|5d|1mo|3mo|ytd|1y|5y|10y|max)$")):
     key=symbol.upper()
     if key not in feed.status()["symbols"]: raise HTTPException(404,"Symbol not in watchlist")
-    try: bars=feed.history(key,timeframe)
+    try:
+        interval = timeframe if period in {"1d","5d"} else ("1d" if period in {"1mo","3mo","ytd","1y"} else "1wk" if period in {"5y","10y"} else "1mo")
+        bars=feed.history(key,interval,period=period)
     except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
-    return {"symbol":key,"interval":timeframe,"data_status":"FREE_YAHOO_UNVERIFIED","candles":bars,"warning":"Unofficial source; verify timestamp and quote independently."}
+    return {"symbol":key,"interval":timeframe,"range":period,"data_status":"FREE_YAHOO_UNVERIFIED","candles":bars,"warning":"Unofficial source; verify timestamp and quote independently."}
 @app.get("/api/analysis/{symbol}")
 def analysis(symbol:str,timeframe:str=Query(default="5m",pattern="^(5m|15m|60m)$")):
     key=symbol.upper()

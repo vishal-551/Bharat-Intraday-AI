@@ -235,3 +235,9 @@ aside{box-shadow:0 8px 28px rgba(0,0,0,.22)}
 .stock-search-results>button small{font-size:8px;color:#7fa4b9;white-space:nowrap}
 .stock-search-results>small{padding:10px;color:#9bb1c3;font-size:11px}
 @media(max-width:620px){.stock-search-trigger{font-size:10px;padding:7px 8px}.stock-search-results{grid-template-columns:1fr}.stock-search-results>button{padding:10px}}
+
+
+/* Remove the prominent provider warning banner from the trading workspace.
+   Data-source caveats remain in the footer and relevant data details. */
+.notice{display:none!important}
+footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-align:center;color:#91a6bb;font-size:11px;letter-spacing:.35px}

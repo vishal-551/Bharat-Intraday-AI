@@ -46,9 +46,9 @@ class MarketProviderManager:
             "routing_policy": "TrueData is not activated until vendor-issued API documentation and compliance review are complete. TrueData data is not routed to backtesting/simulation.",
         }
 
-    def history(self, symbol: str, interval: str = "5m"):
+    def history(self, symbol: str, interval: str = "5m", period: str | None = None):
         # Keep the existing public interface stable for all API routes.
-        return self.yahoo.history(symbol, interval)
+        return self.yahoo.history(symbol, interval, period=period)
 
     def snapshot(self):
         return self.yahoo.snapshot()

@@ -131,3 +131,32 @@ def list_workspaces(user_id:str)->list:
         rows=conn.execute("SELECT id,name,payload,updated_at FROM user_workspaces WHERE user_id=? ORDER BY updated_at DESC LIMIT 50",(user_id,)).fetchall()
         return [{"id":x[0],"name":x[1],"payload":json.loads(x[2]),"updated_at":x[3]} for x in rows]
     finally: conn.close()
+
+
+def get_chart_preferences(user_id:str)->dict:
+    db=_mongo()
+    if db is not None:
+        item=db.user_chart_preferences.find_one({"user_id":user_id})
+        return (item or {}).get("payload",{})
+    conn=_db()
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS user_chart_preferences (user_id TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at INTEGER NOT NULL)")
+        row=conn.execute("SELECT payload FROM user_chart_preferences WHERE user_id=?",(user_id,)).fetchone()
+        return json.loads(row[0]) if row else {}
+    finally: conn.close()
+
+
+def save_chart_preferences(user_id:str,payload:dict)->dict:
+    encoded=json.dumps(payload,separators=(",",":"),default=str)
+    if len(encoded)>50000: raise ValueError("Chart preferences payload is too large")
+    now=int(time.time());db=_mongo()
+    if db is not None:
+        db.user_chart_preferences.create_index("user_id",unique=True)
+        db.user_chart_preferences.update_one({"user_id":user_id},{"$set":{"payload":payload,"updated_at":now}},upsert=True)
+    else:
+        conn=_db()
+        try:
+            conn.execute("CREATE TABLE IF NOT EXISTS user_chart_preferences (user_id TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at INTEGER NOT NULL)")
+            conn.execute("INSERT INTO user_chart_preferences(user_id,payload,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at",(user_id,encoded,now));conn.commit()
+        finally: conn.close()
+    return {"saved":True,"updated_at":now}

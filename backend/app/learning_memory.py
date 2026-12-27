@@ -157,6 +157,15 @@ def _id(kind, payload, user_id=None):
     scope = user_id or "shared"
     return hashlib.sha256((scope + kind + raw).encode()).hexdigest()
 
+def _refuse_ephemeral_fallback():
+    """Never silently downgrade a configured hosted MongoDB store to ephemeral SQLite."""
+    if os.getenv("MONGODB_URI", "").strip():
+        raise RuntimeError(
+            "MongoDB Atlas is configured but unavailable; refusing the temporary SQLite "
+            "fallback so durable research data is not written to ephemeral storage."
+        )
+
+
 def save_record(kind: str, payload: dict, user_id: str | None = None):
     if kind == "journal" and not user_id:
         raise ValueError("A user account is required for private journal records")
@@ -165,6 +174,7 @@ def save_record(kind: str, payload: dict, user_id: str | None = None):
     if db is not None:
         result = db.learning_records.update_one({"_id": doc["_id"]}, {"$setOnInsert": doc}, upsert=True)
         return {"stored": True, "duplicate": result.upserted_id is None, "storage": "mongodb_atlas"}
+    _refuse_ephemeral_fallback()
     conn = _sqlite()
     try:
         cur = conn.execute("INSERT OR IGNORE INTO records(id,kind,created_at,payload,user_id) VALUES(?,?,?,?,?)",
@@ -185,6 +195,7 @@ def recent_records(kind: str | None = None, limit: int = 50, user_id: str | None
         else:
             query = {"$and": [query, {"kind": {"$ne": "journal"}}]}
         return list(db.learning_records.find(query, {"_id": 0}).sort("created_at", -1).limit(limit))
+    _refuse_ephemeral_fallback()
     conn = _sqlite()
     try:
         if kind == "journal":

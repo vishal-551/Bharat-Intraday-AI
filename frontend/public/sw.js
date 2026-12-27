@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bharat-intraday-ai-shell-v2';
+const CACHE_NAME = 'bharat-intraday-ai-shell-v3';
 const APP_BASE = '/Bharat-Intraday-AI/';
 const APP_SHELL = [APP_BASE, APP_BASE + 'index.html', APP_BASE + 'manifest.webmanifest', APP_BASE + 'icons/app-icon.svg'];
 

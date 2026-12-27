@@ -569,3 +569,30 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
 
 .indicator-clear-drawings{margin:5px 6px;padding:5px 8px;border:1px solid #664b56;border-radius:5px;background:#2b1b28;color:#f2a8b6;font-size:9px}
 .indicator-coming button{padding:4px 7px;border:1px solid #425a70;border-radius:5px;background:#13283a;color:#d6e6f4;font-size:9px}
+
+
+/* Trading terminal home: full-width desktop workspace */
+main{max-width:none;width:100%;margin:0;padding:20px clamp(16px,1.8vw,30px) 38px}
+main>.wide{width:100%;max-width:none;margin-top:10px}
+.chart-panel{width:100%;margin:10px 0 18px;padding:14px}
+.chart-stage{grid-template-columns:minmax(0,1fr) clamp(250px,22vw,330px);gap:12px}
+.chart-paper-side{width:auto;flex-basis:auto;max-height:clamp(480px,69vh,760px);padding:12px;gap:9px}
+.chart-watchlist{max-height:clamp(220px,34vh,390px)}
+.chart-canvas{height:clamp(480px,66vh,760px);min-height:480px}
+.chart-indicator-panes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.chart-indicator-panes>section>div{height:145px}
+@media(max-width:900px){
+ main{padding:16px 12px 30px}
+ .chart-stage{grid-template-columns:minmax(0,1fr) 210px;gap:8px}
+ .chart-paper-side{max-height:520px;padding:9px}
+ .chart-canvas{height:clamp(360px,54vh,540px);min-height:360px}
+ .chart-indicator-panes>section>div{height:125px}
+}
+@media(max-width:620px){
+ .chart-stage{grid-template-columns:minmax(0,1fr) 104px;gap:5px}
+ .chart-paper-side{max-height:390px;padding:6px 5px;gap:6px}
+ .chart-watchlist{max-height:180px}
+ .chart-canvas{height:340px;min-height:340px}
+ .chart-indicator-panes{grid-template-columns:1fr}
+ .chart-indicator-panes>section>div{height:115px}
+}

@@ -667,3 +667,22 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .indicator-setting-row{display:grid!important;grid-template-columns:minmax(0,1fr) 88px!important;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:6px 7px;color:#b8cada;font-size:10px}
 .indicator-setting-row input{width:100%;min-width:0;box-sizing:border-box}
 @media(max-width:760px){.indicator-dropdown{width:min(350px,calc(100vw - 24px));max-width:calc(100vw - 24px);right:0;left:auto}.indicator-setting-row{grid-template-columns:minmax(0,1fr) 76px!important}}
+
+/* TradingView-inspired indicator library: searchable categories and compact results */
+.indicator-dropdown{width:min(390px,calc(100vw - 24px));max-height:min(76vh,720px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;z-index:100}
+.indicator-library-search{display:block;width:100%;min-height:38px;margin:10px 0;padding:9px 11px;font-size:12px}
+.indicator-category-tabs{display:flex;gap:5px;overflow-x:auto;padding:2px 0 9px;scrollbar-width:thin}
+.indicator-category-tabs button{flex:0 0 auto;padding:6px 10px;border:1px solid #2b455e;border-radius:16px;background:#101f31;color:#9db4c8;font-size:10px}
+.indicator-category-tabs button.active{background:#17483f;border-color:#36b99b;color:#c4ffed}
+.indicator-library-results{display:grid;gap:3px;max-height:330px;overflow:auto;padding-right:3px}
+.indicator-library-results>button{display:flex;align-items:center;gap:9px;width:100%;min-height:43px;padding:7px 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:#d7e7f4;text-align:left}
+.indicator-library-results>button:hover,.indicator-library-results>button.indicator-enabled{background:#142b40;border-color:#294d65}
+.indicator-library-results>button>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.indicator-library-results b{font-size:11px}
+.indicator-library-results small{font-size:9px;color:#8199ae}
+.indicator-library-results i{font-style:normal;font-size:8px;color:#72d9bb;letter-spacing:.05em}
+.indicator-library-pinned{display:grid;gap:6px;margin-top:10px;padding:9px;border:1px solid #263e55;border-radius:7px;background:#0a1523}
+.indicator-library-pinned>small{color:#7e9ab1;font-size:8px;letter-spacing:.08em}
+.indicator-library-pinned>span{font-size:10px;color:#c0d2e1}
+.indicator-dropdown .indicator-dropdown-group{min-width:0}
+@media(max-width:760px){.indicator-dropdown{position:fixed;top:72px;left:8px;right:8px;width:auto;max-height:calc(100dvh - 90px)}.indicator-library-results{max-height:35vh}}

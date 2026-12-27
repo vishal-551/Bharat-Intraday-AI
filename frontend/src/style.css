@@ -494,3 +494,12 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
  .wide:has(.terminal-toolbar){margin-top:8px}
  .overview-full-chart{width:100%}
 }
+
+/* Chart terminal refinements */
+.chart-fullscreen-toggle{padding:7px 10px;font-size:10px;white-space:nowrap;border-color:#39758a;background:#102b40;color:#9cecf0}
+.chart-workspace-fullscreen{position:fixed!important;inset:8px;z-index:1000;background:#08111e;border:1px solid #3b7891;border-radius:12px;padding:12px;box-shadow:0 18px 80px #000c;grid-template-columns:44px minmax(0,1fr)!important}
+.chart-workspace-fullscreen .chart-stage{grid-template-columns:minmax(0,1fr) clamp(260px,22vw,360px)!important}
+.chart-workspace-fullscreen .chart-canvas{height:calc(100vh - 115px)!important;min-height:0!important}
+.chart-workspace-fullscreen .chart-paper-side{max-height:calc(100vh - 70px);overflow:auto}
+.chart-workspace-fullscreen+.chart-drawing-note{position:fixed;z-index:1002}
+@media(max-width:760px){.chart-fullscreen-toggle{padding:6px 8px;font-size:9px}.chart-workspace-fullscreen{inset:4px;padding:6px;grid-template-columns:28px minmax(0,1fr)!important}.chart-workspace-fullscreen .chart-stage{grid-template-columns:minmax(0,1fr) 112px!important}.chart-workspace-fullscreen .chart-canvas{height:calc(100vh - 80px)!important}.chart-workspace-fullscreen .chart-paper-side{width:112px;max-height:calc(100vh - 55px)}}

@@ -516,3 +516,11 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
 .chart-watchlist .watch-symbol em{font-style:normal;font-size:10px}
 .chart-watchlist .watch-remove{border:0;background:transparent;padding:4px;color:#738ba1;font-size:16px}
 .chart-watchlist .watch-remove:hover{color:#ff7189}
+
+.chart-indicator-readout{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:7px 0;border:1px solid rgba(70,130,165,.2);border-radius:8px;background:#0b1928}
+.chart-indicator-readout span{display:flex;gap:5px;font-size:9px;color:#8da8bd;padding:4px 7px;background:#14283c;border-radius:5px}
+.chart-indicator-readout b{color:#d9eef8;font-variant-numeric:tabular-nums}
+.chart-indicator-readout label{display:flex;align-items:center;gap:5px;font-size:9px;color:#9ab1c3}
+.chart-indicator-readout input{width:105px;padding:5px 7px;font-size:10px}
+.chart-indicator-readout button{padding:6px 9px;font-size:9px;color:#a8eeee}
+.chart-alert-status{display:block;color:#7dd9c0;font-size:9px;margin:3px 0 7px}

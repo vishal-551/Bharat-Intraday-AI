@@ -777,3 +777,54 @@ def session_briefing(phase: str = Query(default="pre_market", pattern="^(pre_mar
     }
     title, checklist = templates[phase]
     return {**packet, "session_phase": phase, "session_title": title, "session_checklist": checklist}
+
+
+
+class PaperOrderInput(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    side: str = Field(pattern="^(BUY|SELL)$")
+    quantity: int = Field(ge=1, le=1000000)
+    price: float = Field(gt=0, le=100000000)
+    stop: float | None = Field(default=None, gt=0)
+    target: float | None = Field(default=None, gt=0)
+    reason: str = Field(default="Manual", max_length=40)
+
+
+class PaperLegacyImport(BaseModel):
+    cash: float = Field(gt=0, le=1000000000)
+    orders: list[dict] = Field(default_factory=list, max_length=5000)
+
+
+@app.get("/api/paper/portfolio")
+def paper_portfolio(user: dict = Depends(current_user)):
+    from .paper_trading import get_state
+    try:
+        state = get_state(user["id"])
+        return {"cash": state["cash"], "orders": state["orders"],
+                "ledger": state["ledger"], "version": state["version"],
+                "currency": "INR", "storage": "account_scoped_durable"}
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+
+
+@app.post("/api/paper/orders")
+def paper_place_order(payload: PaperOrderInput, user: dict = Depends(current_user)):
+    from .paper_trading import place_order
+    try:
+        return place_order(user["id"], payload.symbol, payload.side, payload.quantity,
+                           payload.price, payload.stop, payload.target, payload.reason)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+
+
+@app.post("/api/paper/migrate-local")
+def paper_migrate_local(payload: PaperLegacyImport, user: dict = Depends(current_user)):
+    from .paper_trading import import_legacy
+    try:
+        return import_legacy(user["id"], payload.cash, payload.orders)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))

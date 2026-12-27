@@ -831,3 +831,21 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .chart-interaction-toolbar button.interaction-active{border-color:#3d8e7b;background:#14382f;color:#8ee0c4}
 .chart-canvas{touch-action:pan-y}
 @media(max-width:760px){.chart-interaction-toolbar{gap:5px}.chart-interaction-toolbar label{flex:1 1 auto}.chart-interaction-toolbar button{flex:1 1 auto}}
+
+
+/* Step 5 · watchlist discovery, favorites and quote quality */
+.watch-market-status{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border-bottom:1px solid #20364b;color:#a9bacd;font-size:10px}
+.watch-market-status button{border:1px solid #2b435a;border-radius:5px;background:#142335;color:#b8cadb;padding:4px 7px;font-size:10px}
+.market-open{color:#70d9b0}.market-closed{color:#e2b86e}
+.watchlist-controls{display:flex;gap:5px;padding:7px 8px 4px}
+.watchlist-controls input,.watchlist-controls select{min-width:0;width:50%;padding:6px;border:1px solid #2a4059;border-radius:5px;background:#101d2b;color:#d9e8f4;font-size:10px}
+.watchlist-categories{display:flex;gap:4px;padding:4px 8px 7px;overflow-x:auto}
+.watchlist-categories button{border:1px solid #2b435a;border-radius:5px;background:#132235;color:#91a7bb;padding:5px 8px;font-size:10px;white-space:nowrap}
+.watchlist-categories button.active{background:#29465d;color:#fff;border-color:#47708e}
+.chart-watchlist>div{display:flex;align-items:center;gap:3px}
+.chart-watchlist .watch-favorite{flex:0 0 22px;border:0;background:transparent;color:#e7bd60;padding:5px 1px;cursor:pointer}
+.chart-watchlist .watch-symbol{flex:1;min-width:0;display:grid;grid-template-columns:minmax(64px,1fr) auto auto;align-items:center;gap:4px}
+.watch-quality{grid-column:1/-1;text-align:left;font-size:8px;opacity:.75}
+.quality-valid{color:#6ccfa8}.quality-unavailable{color:#e5a36e}
+.watch-updated{display:block;padding:6px 8px;color:#8298ad;font-size:9px}
+@media(max-width:760px){.watchlist-controls{flex-wrap:wrap}.watchlist-controls input,.watchlist-controls select{flex:1 1 100%;width:100%}}

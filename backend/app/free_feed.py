@@ -14,6 +14,8 @@ import yfinance as yf
 IST = ZoneInfo("Asia/Kolkata")
 SYMBOLS = {
     # Major NSE indices (Yahoo Finance symbols; unofficial feed)
+    # Global spot commodity reference (Yahoo symbol; availability is provider-dependent).
+    "XAUUSD": "XAUUSD=X",
     "NIFTY 50": "^NSEI", "BANKNIFTY": "^NSEBANK", "FINNIFTY": "^CNXFINANCE",
     "MIDCPNIFTY": "^NSEMDCP50", "NIFTY NEXT 50": "^NSMIDCP",
     "NIFTY 100": "^CNX100", "NIFTY 200": "^CNX200", "NIFTY 500": "^CNX500",

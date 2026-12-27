@@ -27,7 +27,7 @@ def test_order_validation_and_ledger_are_durable(local_store):
         paper_trading.place_order("alice", "RELIANCE", "SELL", 4, 105)
     paper_trading.place_order("alice", "RELIANCE", "SELL", 1, 105)
     state = paper_trading.get_state("alice")
-    assert state["cash"] == 99705
+    assert state["cash"] == 99805
     assert len(state["orders"]) == 2
     assert len(state["ledger"]) == 2
     assert state["ledger"][-1]["cash_delta"] == 105

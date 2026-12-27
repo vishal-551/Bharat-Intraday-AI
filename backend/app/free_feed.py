@@ -171,8 +171,11 @@ class FreeMarketFeed:
                 self.last_error = None
             return records
         except Exception as exc:
-            self.last_error = type(exc).__name__ + ": " + str(exc)[:180]
+            # Keep this request's error local: another concurrent refresh may clear
+            # self.last_error after a successful fetch before this request raises.
+            error_message = type(exc).__name__ + ": " + str(exc)[:180]
             with self._lock:
+                self.last_error = error_message
                 old = self._cache.get(cache_key)
                 fallback_key = cache_key
                 if old is None:
@@ -182,7 +185,7 @@ class FreeMarketFeed:
                     self._fallback_active.add(fallback_key)
             if old:
                 return old.copy()
-            raise RuntimeError("Free market-data provider unavailable: " + self.last_error) from exc
+            raise RuntimeError("Free market-data provider unavailable: " + error_message) from exc
 
     def data_agent_report(self):
         """Machine-readable feed-health report; never labels this unofficial feed as exchange-live."""

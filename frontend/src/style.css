@@ -405,3 +405,23 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
  .chart-paper-side{width:100px;padding:5px 4px}
  .chart-stage .chart-canvas{height:350px;min-height:350px}
 }
+
+
+/* Trading terminal finish: quote columns and selected-symbol detail */
+.chart-watch-columns{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;padding:3px 6px;color:#718ba1;font-size:8px;letter-spacing:.45px}
+.chart-selected-summary{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid rgba(82,130,164,.2);border-radius:7px;background:rgba(22,42,62,.56)}
+.chart-selected-summary b{font-size:12px;color:#e5f3fc}
+.chart-selected-summary strong{font-size:17px;color:#e9f3fa}
+.chart-selected-summary small{font-size:9px;color:#8fa8bc}
+.chart-tool-rail{gap:7px}
+.chart-tool-rail button{font-size:18px}
+.chart-tool-rail button:nth-of-type(4){font-size:15px;font-weight:700}
+@media(max-width:760px){
+ .chart-watch-columns{font-size:7px;gap:3px;padding:2px}
+ .chart-selected-summary{padding:5px;gap:3px}
+ .chart-selected-summary b{font-size:9px}
+ .chart-selected-summary strong{font-size:12px}
+ .chart-selected-summary small{font-size:7px}
+ .chart-tool-rail{gap:4px}
+ .chart-tool-rail button{width:25px;height:27px;font-size:14px}
+}

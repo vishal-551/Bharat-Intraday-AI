@@ -318,3 +318,19 @@ footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-alig
 .chart-paper-head button{font-size:10px;padding:7px 10px}
 .chart-paper-body{padding:12px}
 @media(max-width:620px){.chart-stage{min-height:300px;gap:5px}.chart-canvas{min-height:300px}.chart-paper-side{width:82px;flex-basis:82px;padding:7px 5px;gap:6px}.chart-paper-side-head b{font-size:9px}.chart-paper-side button{min-height:29px;font-size:9px}.chart-paper-side>small{font-size:7px}}
+
+
+/* Right-side live watchlist rail integrated with chart */
+.chart-paper-side{width:176px;flex-basis:176px;max-height:430px;overflow:auto;align-self:stretch;gap:7px}
+.chart-watchlist{display:flex;flex-direction:column;gap:3px;max-height:225px;overflow:auto}
+.chart-watchlist>button{display:grid;grid-template-columns:1fr auto;gap:2px 5px;width:100%;padding:6px 5px;border:1px solid transparent;border-radius:5px;background:rgba(28,48,70,.52);text-align:left;cursor:pointer}
+.chart-watchlist>button.watch-active{border-color:#4c9fa7;background:rgba(38,100,110,.22)}
+.chart-watchlist>button b{font-size:9px;color:#d9e9f4}
+.chart-watchlist>button strong{font-size:9px;color:#e7f1f8}
+.chart-watchlist>button em{grid-column:1/-1;font-size:8px;font-style:normal}
+.chart-watchlist .watch-up{color:#39c99a}
+.chart-watchlist .watch-down{color:#ff7189}
+.chart-watchlist>small{font-size:9px;color:#91a6bd;line-height:1.4}
+.chart-paper-side-divider{height:1px;background:rgba(130,160,185,.2);margin:2px 0}
+.chart-paper-side .chart-paper-side-head small{letter-spacing:.25px;font-size:7px}
+@media(max-width:760px){.chart-stage{align-items:stretch}.chart-paper-side{width:122px;flex-basis:122px;max-height:330px}.chart-watchlist{max-height:165px}.chart-watchlist>button{padding:5px 4px}.chart-watchlist>button b,.chart-watchlist>button strong{font-size:8px}}

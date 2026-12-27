@@ -96,6 +96,22 @@ def account_save_workspace(payload:WorkspaceInput,user:dict=Depends(current_user
     except ValueError as exc: raise HTTPException(422,str(exc))
     except RuntimeError as exc: raise HTTPException(503,"Workspace storage unavailable")
 
+class ChartPreferencesInput(BaseModel):
+    payload: dict = Field(default_factory=dict)
+
+@app.get("/api/account/chart-preferences")
+def account_chart_preferences(user:dict=Depends(current_user)):
+    from .user_accounts import get_chart_preferences
+    try: return {"preferences":get_chart_preferences(user["id"])}
+    except RuntimeError as exc: raise HTTPException(503,"Chart preference storage unavailable")
+
+@app.put("/api/account/chart-preferences")
+def account_save_chart_preferences(payload:ChartPreferencesInput,user:dict=Depends(current_user)):
+    from .user_accounts import save_chart_preferences
+    try: return save_chart_preferences(user["id"],payload.payload)
+    except ValueError as exc: raise HTTPException(422,str(exc))
+    except RuntimeError as exc: raise HTTPException(503,"Chart preference storage unavailable")
+
 class Question(BaseModel):
     question:str=Field(min_length=2,max_length=2000)
 @app.get("/api/health")

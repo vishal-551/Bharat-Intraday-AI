@@ -41,3 +41,32 @@ def test_adapter_connect_fails_closed_even_with_environment_flag(monkeypatch):
     adapter = LicensedMarketDataAdapter()
     with pytest.raises(RuntimeError, match="pending written approvals"):
         asyncio.run(adapter.connect(object()))
+
+
+def test_normalized_tick_contract_accepts_valid_internal_tick():
+    from app.licensed_market_adapter import validate_normalized_tick
+
+    tick = {
+        "provider": "approved-vendor", "instrument_id": "NSE:TEST",
+        "exchange": "NSE", "event_time": "2026-12-28T09:15:00+05:30",
+        "received_time": "2026-12-28T09:15:00.010+05:30",
+        "sequence": 1, "last_price": 100.25,
+        "last_quantity": 10, "cumulative_volume": 1000,
+    }
+    assert validate_normalized_tick(tick) == []
+
+
+def test_normalized_tick_contract_rejects_missing_and_invalid_fields():
+    from app.licensed_market_adapter import validate_normalized_tick
+
+    assert validate_normalized_tick({}) == ["missing_fields:cumulative_volume,event_time,exchange,instrument_id,last_price,last_quantity,provider,received_time,sequence"]
+    tick = {
+        "provider": " ", "instrument_id": "NSE:TEST", "exchange": "NSE",
+        "event_time": "now", "received_time": "now", "sequence": -1,
+        "last_price": -1, "last_quantity": 1.2, "cumulative_volume": True,
+    }
+    errors = validate_normalized_tick(tick)
+    assert "invalid_text:provider" in errors
+    assert "invalid_sequence" in errors
+    assert "invalid_nonnegative_number:last_price" in errors
+    assert "invalid_nonnegative_number:cumulative_volume" in errors

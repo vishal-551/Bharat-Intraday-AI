@@ -34,8 +34,8 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts
           npm audit --omit=dev --audit-level=high
-          # Also report the full tree; development/build-tool findings are reviewed separately.
-          npm audit --audit-level=high || echo "Full-tree audit reported a development/build dependency advisory; see log."
+          # Fail the audit on high/critical issues in either production or build tooling.
+          npm audit --audit-level=high
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

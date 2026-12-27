@@ -116,3 +116,11 @@ def test_untrusted_origin_is_not_reflected_by_cors():
     })
     assert response.status_code == 400
     assert response.headers.get("access-control-allow-origin") is None
+
+
+def test_public_api_docs_are_disabled_in_production_mode():
+    assert app.docs_url is None
+    assert app.redoc_url is None
+    assert app.openapi_url is None
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404

@@ -22,7 +22,15 @@ import pandas as pd
 
 from .admin import router as admin_router, require_admin
 
-app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian market information and research assistant. No trade execution.")
+APP_ENV = os.getenv("APP_ENV", "production").strip().lower()
+app=FastAPI(
+    title="Bharat Intraday AI",
+    version="1.0.0",
+    description="Indian market information and research assistant. No trade execution.",
+    docs_url="/docs" if APP_ENV != "production" else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if APP_ENV != "production" else None,
+)
 app.include_router(admin_router)
 
 # Per-process abuse throttling for public credential endpoints. For multi-instance

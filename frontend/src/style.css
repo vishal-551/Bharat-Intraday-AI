@@ -503,3 +503,16 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
 .chart-workspace-fullscreen .chart-paper-side{max-height:calc(100vh - 70px);overflow:auto}
 .chart-workspace-fullscreen+.chart-drawing-note{position:fixed;z-index:1002}
 @media(max-width:760px){.chart-fullscreen-toggle{padding:6px 8px;font-size:9px}.chart-workspace-fullscreen{inset:4px;padding:6px;grid-template-columns:28px minmax(0,1fr)!important}.chart-workspace-fullscreen .chart-stage{grid-template-columns:minmax(0,1fr) 112px!important}.chart-workspace-fullscreen .chart-canvas{height:calc(100vh - 80px)!important}.chart-workspace-fullscreen .chart-paper-side{width:112px;max-height:calc(100vh - 55px)}}
+
+/* Editable, persistent watchlist controls */
+.chart-watch-add{display:flex;gap:5px;margin:8px 0}
+.chart-watch-add input{min-width:0;width:100%;padding:7px 8px;font-size:11px;background:#0b1725}
+.chart-watch-add button{padding:6px 10px;color:#8ce9e4}
+.chart-watchlist>div{display:grid;grid-template-columns:minmax(0,1fr) 25px;align-items:center;border-bottom:1px solid #1b2c40}
+.chart-watchlist>div.watch-active{background:#122a3c;border-radius:6px}
+.chart-watchlist .watch-symbol{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;width:100%;border:0;background:transparent;text-align:left;padding:9px 6px;font-size:10px}
+.chart-watchlist .watch-symbol b{overflow:hidden;text-overflow:ellipsis}
+.chart-watchlist .watch-symbol strong{font-size:10px;color:#dbe9f5}
+.chart-watchlist .watch-symbol em{font-style:normal;font-size:10px}
+.chart-watchlist .watch-remove{border:0;background:transparent;padding:4px;color:#738ba1;font-size:16px}
+.chart-watchlist .watch-remove:hover{color:#ff7189}

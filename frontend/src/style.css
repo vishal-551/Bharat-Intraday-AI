@@ -864,3 +864,21 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .chart-density-compact .chart-timeframe-picker button,.chart-density-compact .chart-range-bar button{padding-top:3px;padding-bottom:3px}
 @media(max-width:900px){.chart-layout-manager{align-items:stretch}.chart-template-actions{width:100%}.chart-template-actions input{flex:1}.chart-layout-wide .chart-paper-side{width:100%;flex-basis:100%}}
 @media(max-width:600px){.chart-template-actions>*{flex:1 1 42%;width:auto}.chart-layout-presets{width:100%}.chart-layout-manager button,.chart-layout-manager select,.chart-layout-manager input{font-size:11px}.chart-layout-focus .chart-canvas{min-height:360px}}
+
+
+/* Step 7: searchable technical-indicator library */
+.indicator-library-tools{padding:9px 10px;border-bottom:1px solid #24384b;background:#0d1824}
+.indicator-library-tools>input{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid #2b435a;border-radius:6px;background:#111f2e;color:#e5eef7;font-size:11px;outline:none}
+.indicator-library-tools>input:focus{border-color:#4d91b8;box-shadow:0 0 0 2px #4d91b822}
+.indicator-library-categories{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.indicator-library-categories button{border:1px solid #2b435a;border-radius:999px;background:#142335;color:#9db1c4;padding:5px 9px;font-size:10px;cursor:pointer}
+.indicator-library-categories button.active{background:#244b65;border-color:#4b8bb0;color:#f3f8fc}
+.indicator-library-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:210px;overflow:auto}
+.indicator-library-results>button{display:flex;align-items:center;gap:7px;min-width:0;text-align:left;border:1px solid #263d52;border-radius:5px;background:#122131;color:#cbd9e6;padding:7px;cursor:pointer}
+.indicator-library-results>button.indicator-enabled{border-color:#39785f;background:#142b2a}
+.indicator-library-results>button>span:nth-child(2){display:flex;flex:1;flex-direction:column;min-width:0}
+.indicator-library-results b{font-size:10px}
+.indicator-library-results small{font-size:9px;color:#8299ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.indicator-library-results i{font-size:8px;font-style:normal;color:#70c6a0}
+.indicator-library-empty{grid-column:1/-1;padding:10px;color:#91a5b7}
+@media(max-width:600px){.indicator-library-results{grid-template-columns:1fr;max-height:180px}}

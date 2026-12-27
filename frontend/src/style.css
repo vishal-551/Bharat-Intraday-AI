@@ -988,3 +988,49 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
   .chart-panel-fullscreen>.chart-indicator-panes{max-height:140px!important}
   .chart-panel-fullscreen>.chart-intelligence{max-height:180px!important}
 }
+
+
+/* Chart geometry hotfix: keep scale controls as an overlay, not a grid column.
+   The toolbar is the first child of .chart-stage; leaving it in grid flow
+   pushes the candle canvas into the narrow watchlist column. */
+.chart-panel .chart-stage{
+  position:relative!important;
+  grid-template-columns:minmax(0,1fr) clamp(250px,22vw,320px)!important;
+}
+.chart-panel .chart-interaction-toolbar{
+  position:absolute!important;
+  z-index:6!important;
+  left:12px!important;
+  bottom:12px!important;
+  width:max-content!important;
+  max-width:calc(100% - 350px)!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  background:rgba(13,25,41,.94)!important;
+  border:1px solid #29435c!important;
+  border-radius:8px!important;
+  padding:6px 8px!important;
+  box-shadow:0 5px 18px #0005!important;
+}
+.chart-panel .chart-canvas{
+  grid-column:1!important;
+  grid-row:1!important;
+  min-width:0!important;
+  width:100%!important;
+}
+.chart-panel .chart-paper-side{
+  grid-column:2!important;
+  grid-row:1!important;
+  min-width:0!important;
+}
+@media(max-width:900px){
+  .chart-panel .chart-stage{grid-template-columns:minmax(0,1fr) 220px!important}
+  .chart-panel .chart-interaction-toolbar{max-width:calc(100% - 245px)!important}
+}
+@media(max-width:600px){
+  .chart-panel .chart-stage{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(250px,1fr) auto!important}
+  .chart-panel .chart-canvas{grid-column:1!important;grid-row:1!important}
+  .chart-panel .chart-paper-side{grid-column:1!important;grid-row:2!important}
+  .chart-panel .chart-interaction-toolbar{left:8px!important;bottom:8px!important;max-width:calc(100% - 16px)!important}
+}

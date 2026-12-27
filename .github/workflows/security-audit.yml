@@ -32,7 +32,7 @@ jobs:
       - name: Audit frontend dependency tree
         working-directory: frontend
         run: |
-          npm install --package-lock-only --ignore-scripts
+          npm ci
           npm audit --omit=dev --audit-level=high
           # Fail the audit on high/critical issues in either production or build tooling.
           npm audit --audit-level=high

@@ -21,7 +21,7 @@ from .admin import router as admin_router, require_admin
 app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian market information and research assistant. No trade execution.")
 app.include_router(admin_router)
 allowed_origins=[x.strip() for x in os.getenv("CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173,https://vishal-551.github.io").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware,allow_origins=allowed_origins,allow_credentials=False,allow_methods=["GET","POST","PUT"],allow_headers=["Content-Type","Authorization"])
+app.add_middleware(CORSMiddleware,allow_origins=allowed_origins,allow_credentials=False,allow_methods=["GET","POST","PUT","DELETE"],allow_headers=["Content-Type","Authorization"])
 
 @app.middleware("http")
 async def add_security_headers(request, call_next):

@@ -716,3 +716,38 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .fib-settings-body .fib-check input{accent-color:#39c5a5}
 .fib-settings-dialog>footer{display:flex;justify-content:flex-end;margin:0;padding-top:12px;border-top:1px solid #263d55}
 @media(max-width:520px){.fib-settings-body{grid-template-columns:1fr}.fib-settings-backdrop{padding:9px}.fib-settings-dialog{max-height:88vh}}
+
+
+/* Full-chart responsive hardening: preserve every tool while keeping the canvas usable. */
+.chart-agent-progress{display:flex;align-items:center;gap:9px;margin:9px 0 2px;padding:9px 11px;border:1px solid rgba(64,190,190,.24);border-radius:8px;background:rgba(12,37,50,.78);color:#b9d9e6;font-size:10px;line-height:1.45}
+.chart-agent-progress-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#56cbb9;box-shadow:0 0 0 4px rgba(86,203,185,.12)}
+.chart-agent-progress.is-running .chart-agent-progress-dot{animation:chart-agent-pulse 1.15s ease-in-out infinite}
+.chart-agent-progress.is-complete{border-color:rgba(71,190,135,.3);color:#a9ebce}
+.chart-agent-progress.is-complete .chart-agent-progress-dot{background:#53d49a}
+.chart-agent-progress.has-error{border-color:rgba(238,112,128,.35);color:#ffc0c7}
+.chart-agent-progress.has-error .chart-agent-progress-dot{background:#f07888}
+@keyframes chart-agent-pulse{50%{opacity:.35;transform:scale(.78)}}
+.chart-panel-fullscreen{width:auto!important;max-width:none!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important}
+.chart-panel-fullscreen .chart-workspace{flex:0 0 auto;min-width:0}
+.chart-panel-fullscreen .chart-stage{min-width:0}
+.chart-panel-fullscreen .chart-indicator-panes>section{min-width:0}
+.chart-panel-fullscreen .chart-paper-side{min-width:0}
+@media(max-width:760px){
+ .chart-panel-fullscreen{inset:0!important;border-radius:0!important;padding:8px!important}
+ .chart-panel-fullscreen .chart-head{align-items:flex-start;flex-wrap:wrap}
+ .chart-panel-fullscreen .chart-head>div:first-child{flex:1 1 100%;min-width:0}
+ .chart-panel-fullscreen .chart-range-bar{order:3;width:100%;max-width:100%;overflow-x:auto}
+ .chart-panel-fullscreen .indicator-menu-wrap{order:4;max-width:calc(100vw - 70px)}
+ .chart-panel-fullscreen .chart-stage{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+ .chart-panel-fullscreen .chart-canvas{height:clamp(250px,48dvh,520px)!important;min-height:250px!important}
+ .chart-panel-fullscreen .chart-paper-side{width:auto!important;max-height:220px!important;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:7px;padding:8px}
+ .chart-panel-fullscreen .chart-paper-side-head,.chart-panel-fullscreen .chart-selected-summary,.chart-panel-fullscreen .chart-watchlist,.chart-panel-fullscreen .chart-watch-columns,.chart-panel-fullscreen .chart-watch-add{grid-column:1/-1}
+ .chart-panel-fullscreen .chart-tool-rail{position:sticky;top:0;z-index:8;max-height:calc(100dvh - 16px);overflow-y:auto}
+ .chart-panel-fullscreen .chart-indicator-panes{grid-template-columns:minmax(0,1fr)!important}
+ .chart-panel-fullscreen .indicator-dropdown{position:fixed;top:64px;right:8px;left:auto;width:min(390px,calc(100vw - 16px));max-height:calc(100dvh - 80px)}
+ .chart-panel-fullscreen .chart-intelligence{min-width:0}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .chart-panel-fullscreen .chart-stage{grid-template-columns:minmax(0,1fr) 245px!important}
+ .chart-panel-fullscreen .chart-canvas{height:calc(100dvh - 300px)!important;min-height:320px!important}
+}

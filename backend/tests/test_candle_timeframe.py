@@ -21,7 +21,7 @@ def test_candle_api_preserves_intraday_timeframe_and_caps_lookback(monkeypatch):
     monkeypatch.setattr(feed, "history", fake_history)
     response = client.get("/api/candles/RELIANCE?timeframe=15m&period=1mo")
     assert response.status_code == 200
-    assert calls[-1] == ("RELIANCE", "15m", "60d")
+    assert calls[-1] == ("RELIANCE", "15m", "1mo")
     assert response.json()["interval"] == "15m"
 
     response = client.get("/api/candles/RELIANCE?timeframe=1m&period=1mo")

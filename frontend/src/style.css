@@ -566,3 +566,6 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
 .chart-indicator-panes>section>div{width:100%;min-height:105px}
 .indicator-dropdown-group button.indicator-enabled .indicator-check{background:#174d43;border-color:#39b99c}
 @media(max-width:760px){.chart-indicator-panes{grid-template-columns:minmax(0,1fr)}}
+
+.indicator-clear-drawings{margin:5px 6px;padding:5px 8px;border:1px solid #664b56;border-radius:5px;background:#2b1b28;color:#f2a8b6;font-size:9px}
+.indicator-coming button{padding:4px 7px;border:1px solid #425a70;border-radius:5px;background:#13283a;color:#d6e6f4;font-size:9px}

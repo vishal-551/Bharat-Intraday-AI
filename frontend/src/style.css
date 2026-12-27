@@ -655,3 +655,15 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .chart-apply-agent.is-applied{border-color:#4e9d83;background:#123b35;color:#a9f5d6}
 .chart-apply-agent:disabled{opacity:.65;cursor:wait}
 @media(max-width:760px){.chart-apply-agent{min-height:27px;padding:5px 7px;font-size:9px}}
+
+/* Indicator library: bounded, searchable and scrollable instead of spilling outside chart. */
+.indicator-dropdown{width:min(390px,calc(100vw - 36px));max-width:calc(100vw - 36px);max-height:min(72vh,680px);overflow-x:hidden;overflow-y:auto;box-sizing:border-box;z-index:80}
+.indicator-library-search{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:10px 12px;border:1px solid #31506a;border-radius:7px;background:#101f30;color:#e6f2fb;font-size:11px;outline:none}
+.indicator-library-search:focus{border-color:#39cfc4;box-shadow:0 0 0 2px rgba(57,207,196,.12)}
+.indicator-dropdown-group{min-width:0;box-sizing:border-box}
+.indicator-dropdown-group>button{min-width:0}
+.indicator-dropdown-group>button>span:nth-child(2){min-width:0}
+.indicator-dropdown-group>button>span:nth-child(2) small{white-space:normal}
+.indicator-setting-row{display:grid!important;grid-template-columns:minmax(0,1fr) 88px!important;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:6px 7px;color:#b8cada;font-size:10px}
+.indicator-setting-row input{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:760px){.indicator-dropdown{width:min(350px,calc(100vw - 24px));max-width:calc(100vw - 24px);right:0;left:auto}.indicator-setting-row{grid-template-columns:minmax(0,1fr) 76px!important}}

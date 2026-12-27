@@ -53,7 +53,7 @@ def test_chief_agent_gate_exposes_blockers_and_never_authorizes_a_trade():
     result["chief_agent"] = build_chief_assessment(result)
     assert result["chief_agent"]["no_trade_authorization"] is True
     assert result["chief_agent"]["decision"] in {
-        "WAIT_FOR_VERIFICATION", "RESEARCH_REVIEW_REQUIRED"
+        "WAIT", "CONDITIONAL_BULLISH_WATCH", "CONDITIONAL_BEARISH_WATCH"
     }
     assert "technical" in result["chief_agent"]["contributing_agents"]
 
@@ -64,5 +64,5 @@ def test_missing_market_and_technical_inputs_force_wait():
         journal_insights={}, data_status={"connected": False, "fresh": False},
     )
     chief = build_chief_assessment(result)
-    assert chief["decision"] == "WAIT_FOR_VERIFICATION"
+    assert chief["decision"] == "WAIT"
     assert chief["blockers"]

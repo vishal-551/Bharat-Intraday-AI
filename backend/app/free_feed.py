@@ -1,4 +1,4 @@
-"""Free, unofficial Yahoo Finance market-data adapter.
+""""Free, unofficial Yahoo Finance market-data adapter.
 
 Yahoo Finance availability, latency and coverage are not guaranteed. Never treat
 this feed as exchange-grade or as proof of executable prices.
@@ -87,9 +87,13 @@ class FreeMarketFeed:
         latest_age = latest[0].get("age_seconds") if latest else None
         stale_series = [item for item in latest if item["freshness"] == "stale"]
         with self._lock:
+            fallback_keys = set()
+            for cache_key in self._fallback_active:
+                if len(cache_key) >= 2:
+                    fallback_keys.add((cache_key[0], cache_key[1]))
             fallback_series = [
                 {"symbol": symbol, "timeframe": interval}
-                for symbol, interval, period in sorted(self._fallback_active)
+                for symbol, interval in sorted(fallback_keys)
             ]
         return {
             "provider": "Yahoo Finance (unofficial free source)",
@@ -137,12 +141,6 @@ class FreeMarketFeed:
                 return cached.copy()
         ticker = SYMBOLS[key]
         try:
-            allowed_intervals = {"1m","2m","5m","15m","30m","60m","1d","1wk","1mo"}
-            if interval not in allowed_intervals:
-                raise ValueError("Unsupported chart interval")
-            selected_period = period or {"1m":"7d","2m":"60d","5m":"30d","15m":"60d","30m":"60d","60m":"730d","1d":"5y","1wk":"10y","1mo":"max"}[interval]
-            if selected_period not in {"1d","5d","1mo","3mo","ytd","1y","5y","10y","max","730d","60d","30d","7d"}:
-                raise ValueError("Unsupported chart range")
             frame = yf.Ticker(ticker).history(
                 period=selected_period, interval=interval, auto_adjust=False,
                 prepost=False, actions=False
@@ -169,6 +167,7 @@ class FreeMarketFeed:
                 self._cache[cache_key] = records
                 self._cache_at[cache_key] = time.time()
                 self._fallback_active.discard(cache_key)
+                self._fallback_active.discard((key, interval))
                 self.last_error = None
             return records
         except Exception as exc:
@@ -180,7 +179,7 @@ class FreeMarketFeed:
                     fallback_key = (key, interval)
                     old = self._cache.get(fallback_key)
                 if old:
-                    self._fallback_active.add(cache_key)
+                    self._fallback_active.add(fallback_key)
             if old:
                 return old.copy()
             raise RuntimeError("Free market-data provider unavailable: " + self.last_error) from exc

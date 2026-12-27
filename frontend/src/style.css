@@ -1034,3 +1034,24 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
   .chart-panel .chart-paper-side{grid-column:1!important;grid-row:2!important}
   .chart-panel .chart-interaction-toolbar{left:8px!important;bottom:8px!important;max-width:calc(100% - 16px)!important}
 }
+
+
+/* Public Android APK download link in the website header */
+.download-apk-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:42px;
+  padding:10px 14px;
+  border:1px solid rgba(84,255,180,.58);
+  border-radius:9px;
+  background:linear-gradient(135deg,rgba(36,145,105,.28),rgba(32,214,194,.12));
+  color:#b9ffdf;
+  font-weight:700;
+  font-size:13px;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.download-apk-btn:hover{border-color:#54ffb4;color:#fff;box-shadow:0 0 16px rgba(84,255,180,.16)}
+@media(max-width:700px){.header-actions .download-apk-btn{width:100%;min-height:42px;font-size:12px}}

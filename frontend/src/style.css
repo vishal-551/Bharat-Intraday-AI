@@ -777,14 +777,14 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .chart-panel-fullscreen .chart-watchlist .watch-symbol{grid-template-columns:minmax(0,1fr) auto auto;font-size:11px}
 .chart-panel-fullscreen .chart-selected-summary{padding:10px 0}
 .chart-panel-fullscreen .chart-intelligence{margin:10px 12px 12px}
-.chart-panel-fullscreen>.chart-range-bar{position:absolute;z-index:20;left:58px;right:calc(clamp(250px,21vw,330px) + 10px);bottom:5px;justify-content:flex-start;overflow-x:auto;padding:3px 7px;border:1px solid #263442;border-radius:7px;background:rgba(10,17,25,.96)}
-.chart-panel-fullscreen>.chart-range-bar button{flex:0 0 auto}
+.chart-panel-fullscreen>.chart-head>.chart-range-bar{position:absolute;z-index:20;left:58px;right:calc(clamp(250px,21vw,330px) + 10px);bottom:5px;justify-content:flex-start;overflow-x:auto;padding:3px 7px;border:1px solid #263442;border-radius:7px;background:rgba(10,17,25,.96)}
+.chart-panel-fullscreen>.chart-head>.chart-range-bar button{flex:0 0 auto}
 @media(max-width:900px){
  .chart-panel-fullscreen>.chart-head{grid-template-columns:minmax(0,1fr) auto auto}
  .chart-panel-fullscreen>.chart-head .chart-range-bar{grid-column:1/-1;grid-row:2;justify-self:start;max-width:100%;overflow-x:auto}
  .chart-panel-fullscreen>.chart-workspace{padding-bottom:40px}
  .chart-panel-fullscreen .chart-stage{grid-template-columns:minmax(0,1fr) 220px!important}
- .chart-panel-fullscreen>.chart-range-bar{right:230px}
+ .chart-panel-fullscreen>.chart-head>.chart-range-bar{right:230px}
 }
 @media(max-width:600px){
  .chart-panel-fullscreen>.chart-head{grid-template-columns:minmax(0,1fr) auto;gap:6px!important;padding:7px!important}
@@ -799,5 +799,5 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
  .chart-panel-fullscreen .chart-paper-side{height:auto;max-height:30dvh!important;border-left:0;border-top:1px solid #263442;display:block;padding:8px}
  .chart-panel-fullscreen .chart-paper-side-head,.chart-panel-fullscreen .chart-selected-summary{display:flex;flex-direction:row;justify-content:space-between;align-items:center}
  .chart-panel-fullscreen .chart-watchlist{max-height:130px;overflow:auto}
- .chart-panel-fullscreen>.chart-range-bar{left:48px;right:6px;bottom:4px;max-width:none}
+ .chart-panel-fullscreen>.chart-head>.chart-range-bar{left:48px;right:6px;bottom:4px;max-width:none}
 }

@@ -50,12 +50,12 @@ class FreeMarketFeed:
     def status(self):
         now = time.time()
         with self._lock:
-            ages = {f"{s[0]}:{s[1]}": round(now - self._cache_at[s], 1) for s in self._cache_at}
+            ages = {f"{s[0]}:{s[1]}:{s[2]}": round(now - self._cache_at[s], 1) for s in self._cache_at}
         latest = []
         with self._lock:
-            for (symbol, interval), bars in self._cache.items():
+            for (symbol, interval, period), bars in self._cache.items():
                 if bars:
-                    latest.append({"symbol": symbol, "timeframe": interval, "timestamp": bars[-1].get("time")})
+                    latest.append({"symbol": symbol, "timeframe": interval, "period": period, "timestamp": bars[-1].get("time")})
         latest.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         now_ist = datetime.now(IST)
         for item in latest:
@@ -72,8 +72,8 @@ class FreeMarketFeed:
         stale_series = [item for item in latest if item["freshness"] == "stale"]
         with self._lock:
             fallback_series = [
-                {"symbol": symbol, "timeframe": interval}
-                for symbol, interval in sorted(self._fallback_active)
+                {"symbol": symbol, "timeframe": interval, "period": period}
+                for symbol, interval, period in sorted(self._fallback_active)
             ]
         return {
             "provider": "Yahoo Finance (unofficial free source)",
@@ -100,7 +100,13 @@ class FreeMarketFeed:
         key = symbol.upper()
         if key not in SYMBOLS:
             raise ValueError("Unsupported symbol")
-        cache_key = (key, interval)
+        allowed_intervals = {"1m","2m","5m","15m","30m","60m","1d","1wk","1mo"}
+        if interval not in allowed_intervals:
+            raise ValueError("Unsupported chart interval")
+        selected_period = period or {"1m":"7d","2m":"60d","5m":"30d","15m":"60d","30m":"60d","60m":"730d","1d":"5y","1wk":"10y","1mo":"max"}[interval]
+        if selected_period not in {"1d","5d","1mo","3mo","ytd","1y","5y","10y","max","730d","60d","30d","7d"}:
+            raise ValueError("Unsupported chart range")
+        cache_key = (key, interval, selected_period)
         now = time.time()
         with self._lock:
             cached = self._cache.get(cache_key)

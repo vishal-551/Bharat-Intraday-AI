@@ -1055,3 +1055,80 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 }
 .download-apk-btn:hover{border-color:#54ffb4;color:#fff;box-shadow:0 0 16px rgba(84,255,180,.16)}
 @media(max-width:700px){.header-actions .download-apk-btn{width:100%;min-height:42px;font-size:12px}}
+
+
+/* Mobile chart workspace: square plotting canvas, full-width watchlist below. */
+@media (max-width: 600px) {
+  .chart-panel .chart-workspace {
+    grid-template-columns: 28px minmax(0, 1fr) !important;
+    gap: 5px !important;
+    align-items: start !important;
+  }
+  .chart-panel .chart-tool-rail {
+    position: sticky;
+    top: 8px;
+    max-height: min(72vw, 390px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    gap: 3px;
+    padding: 4px 1px;
+  }
+  .chart-panel .chart-tool-rail button {
+    flex: 0 0 25px;
+    width: 24px;
+    height: 25px;
+    font-size: 14px;
+  }
+  .chart-panel .chart-stage {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    align-items: start;
+    min-width: 0;
+    gap: 9px;
+  }
+  .chart-panel .chart-canvas {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    margin-top: 0 !important;
+    overflow: hidden;
+  }
+  .chart-panel .chart-paper-side {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    max-height: none !important;
+    min-width: 0 !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart-panel .chart-watchlist {
+    max-height: 230px !important;
+    overflow-y: auto;
+  }
+  .chart-panel .chart-interaction-toolbar {
+    position: static !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 7px !important;
+    padding: 5px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    box-shadow: none !important;
+  }
+  .chart-panel .chart-interaction-toolbar label,
+  .chart-panel .chart-interaction-toolbar button {
+    font-size: 9px !important;
+    padding: 4px 5px !important;
+  }
+}

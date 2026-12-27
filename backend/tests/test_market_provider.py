@@ -171,3 +171,26 @@ def test_successful_provider_refresh_clears_cache_fallback_flag(monkeypatch):
     assert status["cache_fallback_active"] is False
     assert status["fallback_cached_series"] == []
     assert status["last_error"] is None
+
+
+
+def test_provider_facade_exposes_market_data_agent_report(monkeypatch):
+    monkeypatch.setenv("MARKET_DATA_PROVIDER", "truedata")
+    manager = MarketProviderManager()
+    fake = FakeYahoo()
+    manager.yahoo = fake
+
+    report = manager.data_agent_report()
+
+    assert report["agent"] == "Bharat Trade Market Data Agent"
+    assert report["agent_state"] == "SOURCE_UNVERIFIED"
+    assert report["live_exchange_verified"] is False
+    assert report["real_time_guaranteed"] is False
+    assert report["checks"] == {
+        "provider_connected": True,
+        "recent_candles_available": True,
+        "stale_series_detected": False,
+        "fallback_cache_in_use": False,
+        "exchange_source_verified": False,
+    }
+    assert report["active_provider"] == "yahoo_free"

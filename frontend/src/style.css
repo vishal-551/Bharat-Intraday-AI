@@ -801,3 +801,23 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
  .chart-panel-fullscreen .chart-watchlist{max-height:130px;overflow:auto}
  .chart-panel-fullscreen>.chart-head>.chart-range-bar{left:48px;right:6px;bottom:4px;max-width:none}
 }
+
+
+/* Step 2 · professional chart header controls */
+.chart-symbol-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.chart-symbol-toolbar h2{margin:0 8px 0 0;white-space:nowrap}
+.chart-symbol-picker{display:flex;align-items:center;gap:5px;min-width:150px;max-width:210px;padding:5px 8px;border:1px solid #2a4059;border-radius:6px;background:#101d2b;color:#8da4ba}
+.chart-symbol-picker input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#e2edf7;font-size:11px}
+.chart-timeframe-picker{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #263b50;border-radius:6px;background:#101b28;overflow-x:auto}
+.chart-timeframe-picker button,.chart-replay-button{padding:6px 8px;border:0;border-radius:4px;background:transparent;color:#a9bbcc;font-size:10px;white-space:nowrap;cursor:pointer}
+.chart-timeframe-picker button.active{background:#29425a;color:#fff}
+.chart-type-picker,.chart-symbol-toolbar select{padding:6px 8px;border:1px solid #30465b;border-radius:5px;background:#142335;color:#d9e8f4;font-size:10px}
+.chart-replay-button{border:1px solid #36516a;background:#15283a;color:#cfe5f5}
+.chart-replay-button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:760px){
+ .chart-symbol-toolbar{width:100%;gap:5px}
+ .chart-symbol-toolbar h2{font-size:12px}
+ .chart-symbol-picker{flex:1 1 135px;max-width:none}
+ .chart-timeframe-picker{order:5;flex:1 1 100%;max-width:100%}
+ .chart-timeframe-picker button{flex:0 0 auto;padding:6px}
+}

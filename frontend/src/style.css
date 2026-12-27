@@ -361,3 +361,47 @@ footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-alig
 .chart-plan-levels b{font-size:10px;color:#e3eef7}
 .chart-agent-plan>small{font-size:9px;line-height:1.45;color:#a8bacb}
 @media(max-width:760px){.chart-plan-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-agent-plan{padding:7px}.chart-agent-plan>div:first-child small{font-size:7px}}
+
+
+/* Full-width desktop trading terminal: chart center, watchlist/order rail right */
+main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:24px clamp(14px,2vw,34px)!important}
+.chart-panel{width:100%;max-width:none!important;box-sizing:border-box}
+.chart-workspace{width:100%;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.chart-workspace .chart-stage{width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:10px;align-items:stretch}
+.chart-stage .chart-canvas{width:100%;height:clamp(440px,62vh,700px);min-height:440px;margin:0;flex:initial}
+.chart-paper-side{width:270px;max-width:none;min-width:0;flex:initial;max-height:none;align-self:stretch;overflow:auto;padding:12px;gap:10px}
+.chart-paper-side-head b{font-size:13px}
+.chart-paper-side-head small{font-size:9px}
+.chart-watchlist{max-height:clamp(220px,34vh,390px);gap:4px}
+.chart-watchlist>button{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:5px;padding:8px 7px}
+.chart-watchlist>button em{grid-column:auto;text-align:right}
+.chart-watchlist>button b,.chart-watchlist>button strong{font-size:10px}
+.chart-watchlist>button em{font-size:9px}
+.chart-paper-side button{min-height:35px;font-size:11px}
+.chart-tool-rail{min-height:100%;padding:10px 4px;gap:8px}
+.chart-tool-rail button{width:34px;height:34px;font-size:19px}
+.chart-range-bar{display:flex;align-items:center;justify-content:center}
+@media(max-width:1050px){
+ main{padding:16px!important}
+ .chart-workspace .chart-stage{grid-template-columns:minmax(0,1fr) 220px}
+ .chart-paper-side{width:220px;padding:9px}
+}
+@media(max-width:760px){
+ main{padding:10px!important}
+ .chart-workspace{grid-template-columns:30px minmax(0,1fr);gap:4px}
+ .chart-workspace .chart-stage{grid-template-columns:minmax(0,1fr) 116px;gap:5px}
+ .chart-stage .chart-canvas{height:390px;min-height:390px}
+ .chart-paper-side{width:116px;padding:7px 5px;gap:7px}
+ .chart-paper-side-head b{font-size:9px}
+ .chart-paper-side-head small,.chart-paper-side>small{font-size:7px}
+ .chart-watchlist{max-height:205px}
+ .chart-watchlist>button{grid-template-columns:1fr;gap:2px;padding:5px 4px}
+ .chart-watchlist>button strong,.chart-watchlist>button em{grid-column:1;text-align:left;font-size:8px}
+ .chart-watchlist>button b{font-size:8px}
+ .chart-paper-side button{min-height:29px;font-size:9px}
+}
+@media(max-width:420px){
+ .chart-workspace .chart-stage{grid-template-columns:minmax(0,1fr) 100px}
+ .chart-paper-side{width:100px;padding:5px 4px}
+ .chart-stage .chart-canvas{height:350px;min-height:350px}
+}

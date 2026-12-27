@@ -33,6 +33,6 @@ def test_chief_assessment_is_a_research_gate_not_trade_authorization():
         journal_insights={}, data_status={"connected": False, "fresh": False},
     )
     chief = build_chief_assessment(team)
-    assert chief["decision"] == "WAIT_FOR_VERIFICATION"
+    assert chief["decision"] == "WAIT"
     assert chief["no_trade_authorization"] is True
     assert chief["blockers"]

@@ -194,3 +194,40 @@ def test_provider_facade_exposes_market_data_agent_report(monkeypatch):
         "exchange_source_verified": False,
     }
     assert report["active_provider"] == "yahoo_free"
+
+
+
+def test_provider_error_message_is_stable_if_concurrent_success_clears_shared_error(monkeypatch):
+    from app.free_feed import FreeMarketFeed
+
+    feed = FreeMarketFeed()
+
+    class ClearingLock:
+        def __init__(self):
+            self.entries = 0
+
+        def __enter__(self):
+            self.entries += 1
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            # Simulate another concurrent request succeeding and clearing
+            # the shared diagnostic after this request records its failure.
+            if self.entries == 2:
+                feed.last_error = None
+            return False
+
+    feed._lock = ClearingLock()
+    monkeypatch.setattr(
+        "app.free_feed.yf.Ticker",
+        lambda symbol: type("Ticker", (), {
+            "history": lambda self, **kwargs: (_ for _ in ()).throw(RuntimeError("provider down"))
+        })(),
+    )
+
+    try:
+        feed.history("NIFTY 50", "5m")
+    except RuntimeError as exc:
+        assert "RuntimeError: provider down" in str(exc)
+    else:
+        raise AssertionError("Expected provider failure")

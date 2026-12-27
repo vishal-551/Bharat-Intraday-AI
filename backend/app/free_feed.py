@@ -88,7 +88,7 @@ class FreeMarketFeed:
         stale_series = [item for item in latest if item["freshness"] == "stale"]
         with self._lock:
             fallback_series = [
-                {"symbol": symbol, "timeframe": interval, "period": period}
+                {"symbol": symbol, "timeframe": interval}
                 for symbol, interval, period in sorted(self._fallback_active)
             ]
         return {

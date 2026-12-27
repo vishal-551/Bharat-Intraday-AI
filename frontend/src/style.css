@@ -425,3 +425,54 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
  .chart-tool-rail{gap:4px}
  .chart-tool-rail button{width:25px;height:27px;font-size:14px}
 }
+
+
+/* Desktop application shell: use the entire viewport beside the navigation rail */
+@media(min-width:1101px){
+ .app{display:flex;align-items:stretch;width:100%;min-height:100vh}
+ .app>aside{width:250px;flex:0 0 250px;position:sticky;top:0;height:100vh;overflow-y:auto}
+ .app>main{flex:1 1 0;width:0;max-width:none!important;min-width:0;margin:0!important;padding:20px clamp(14px,1.6vw,28px) 30px!important}
+ .chart-panel{width:100%;max-width:none!important;margin:12px 0 18px;padding:12px}
+ .chart-head{display:grid;grid-template-columns:minmax(180px,1fr) auto auto;align-items:center;gap:10px}
+ .chart-head>div:first-child{min-width:0}
+ .chart-range-bar{justify-content:center;flex-wrap:nowrap}
+ .chart-toggles{justify-content:flex-end;flex-wrap:nowrap}
+ .chart-workspace{grid-template-columns:46px minmax(0,1fr);gap:8px}
+ .chart-workspace .chart-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,20vw,320px);gap:10px;min-width:0;width:100%}
+ .chart-stage .chart-canvas{height:clamp(480px,66vh,760px);min-height:480px;margin:0}
+ .chart-paper-side{width:100%;min-width:0;max-height:clamp(480px,66vh,760px);align-self:stretch;overflow:auto;padding:12px}
+ .chart-watchlist{max-height:clamp(190px,30vh,340px);overflow:auto}
+ .chart-tool-rail{height:100%;min-height:480px;justify-content:flex-start}
+ .chart-paper-dock{margin-top:8px}
+}
+@media(min-width:1500px){
+ .app>aside{width:220px;flex-basis:220px}
+ .app>main{padding-left:22px!important;padding-right:22px!important}
+}
+@media(max-width:1100px){
+ .app>main{width:100%;max-width:none!important;margin:0;padding:16px 12px 28px!important}
+ .chart-head{display:flex;align-items:flex-start}
+ .chart-workspace .chart-stage{grid-template-columns:minmax(0,1fr) 116px}
+ .chart-paper-side{width:116px;min-width:0}
+}
+@media(max-width:420px){
+ .chart-workspace .chart-stage{grid-template-columns:minmax(0,1fr) 100px}
+ .chart-paper-side{width:100px}
+}
+
+/* Compact exchange-terminal toolbar and bottom simulator dock */
+.chart-head{background:linear-gradient(90deg,rgba(18,39,60,.72),rgba(9,23,39,.55));border:1px solid rgba(80,130,160,.18);border-radius:9px;padding:9px 10px}
+.chart-range-bar button{padding:7px 9px;font-size:10px;white-space:nowrap}
+.chart-toggles button{padding:7px 9px;font-size:10px}
+.chart-tool-rail{border-radius:8px;background:#080f19}
+.chart-tool-rail button{flex:0 0 auto}
+.chart-paper-side{border-radius:8px;background:#080f19}
+.chart-paper-dock{box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.chart-paper-head{min-height:48px}
+.chart-paper-body{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(340px,1.5fr) minmax(180px,.8fr);gap:12px;align-items:start}
+.chart-paper-body .paper-balance{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0}
+.chart-paper-body .paper-balance span{margin:0}
+.chart-paper-body .paper-ticket{grid-template-columns:100px minmax(90px,1fr) minmax(110px,1fr) auto}
+.chart-paper-body .paper-history{display:flex;flex-direction:column;gap:6px;min-width:0}
+.chart-paper-body .paper-history span{font-size:10px;color:#a9bacd}
+@media(max-width:900px){.chart-paper-body{grid-template-columns:1fr}.chart-paper-body .paper-ticket{grid-template-columns:repeat(2,minmax(0,1fr))}}

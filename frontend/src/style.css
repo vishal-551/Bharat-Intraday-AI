@@ -596,3 +596,53 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
  .chart-indicator-panes{grid-template-columns:1fr}
  .chart-indicator-panes>section>div{height:115px}
 }
+
+
+/* Trading terminal controls: compact, aligned and easy to scan */
+.terminal-toolbar{position:relative;z-index:12;min-height:64px;padding:11px 14px;border-color:rgba(57,231,255,.30);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.terminal-symbol{min-width:145px}
+.terminal-symbol b{font-size:19px;letter-spacing:.2px}
+.terminal-controls{margin-left:auto;justify-content:flex-end}
+.terminal-controls .stock-search-trigger{min-width:142px;border-color:rgba(57,231,255,.35);background:#102b3e;color:#c8f6f7;font-weight:650}
+.terminal-controls select{min-width:92px;background:#0b1a2b;border-color:#2d4b65;font-weight:650}
+.stock-search-panel{position:relative;z-index:11;margin:0 0 12px;padding:12px;border-color:rgba(57,231,255,.30);box-shadow:0 16px 36px rgba(0,0,0,.25)}
+.stock-search-input{min-height:44px}
+.stock-search-results{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));max-height:280px}
+.stock-search-results>button{min-height:42px;padding:9px 11px}
+.chart-panel{border-color:rgba(57,231,255,.27);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.chart-head{align-items:center;padding-bottom:10px;border-bottom:1px solid rgba(88,137,174,.14)}
+.chart-head>div:first-child{min-width:150px}
+.chart-head h2{font-size:16px;letter-spacing:.2px}
+.chart-range-bar{margin-left:auto}
+.indicator-menu-trigger{min-height:36px}
+.chart-fullscreen-toggle{flex:0 0 30px}
+.chart-tool-rail{position:relative;z-index:2}
+.chart-paper-side{border-color:rgba(57,231,255,.23);background:linear-gradient(160deg,rgba(9,25,41,.98),rgba(6,15,27,.98))}
+.chart-paper-side-head{padding-bottom:3px}
+.chart-selected-summary{padding:8px;border:1px solid rgba(57,231,255,.13);border-radius:8px;background:rgba(21,43,62,.55)}
+.chart-selected-summary strong{font-size:18px}
+.chart-watchlist>div.watch-active{border-left:2px solid #39e7ff;background:rgba(32,91,111,.22)}
+.chart-indicator-panes>section{border-color:rgba(75,131,168,.25);background:linear-gradient(145deg,#0c1b2b,#091522)}
+.chart-indicator-panes header{font-size:11px}
+@media(max-width:900px){
+ .terminal-toolbar{align-items:flex-start}
+ .terminal-symbol{min-width:0}
+ .terminal-controls{justify-content:flex-end}
+ .chart-head{align-items:flex-start}
+ .chart-range-bar{margin-left:0}
+}
+@media(max-width:620px){
+ .terminal-toolbar{gap:9px;padding:10px}
+ .terminal-symbol{display:none}
+ .terminal-controls{width:100%;margin:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.7fr);gap:6px}
+ .terminal-controls .stock-search-trigger{min-width:0;padding:8px 6px;font-size:10px}
+ .terminal-controls select{min-width:0;width:100%;padding:8px 5px;font-size:10px}
+ .chart-panel{padding:9px}
+ .chart-head{gap:8px}
+ .chart-head>div:first-child{min-width:0}
+ .chart-head h2{font-size:14px}
+ .chart-range-bar{overflow-x:auto;flex-wrap:nowrap;max-width:100%}
+ .chart-range-bar button{flex:0 0 auto;min-width:32px}
+ .indicator-menu-trigger{padding:7px 8px;font-size:10px}
+ .chart-fullscreen-toggle{width:27px;height:27px;flex-basis:27px}
+}

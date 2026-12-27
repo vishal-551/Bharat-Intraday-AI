@@ -849,3 +849,18 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .quality-valid{color:#6ccfa8}.quality-unavailable{color:#e5a36e}
 .watch-updated{display:block;padding:6px 8px;color:#8298ad;font-size:9px}
 @media(max-width:760px){.watchlist-controls{flex-wrap:wrap}.watchlist-controls input,.watchlist-controls select{flex:1 1 100%;width:100%}}
+
+/* Step 6 · chart layout presets, saved templates and responsive terminal density */
+.chart-layout-manager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid #24384b;background:#0e1926}
+.chart-layout-presets,.chart-template-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.chart-layout-presets>span{font-size:9px;letter-spacing:.09em;color:#8097aa;margin-right:3px}
+.chart-layout-manager button,.chart-layout-manager select,.chart-layout-manager input{min-width:0;border:1px solid #2b435a;border-radius:5px;background:#142335;color:#c8d9e7;padding:6px 8px;font-size:10px}
+.chart-layout-manager button.active{background:#294b64;border-color:#4a7693;color:#fff}
+.chart-template-actions input{width:112px}
+.chart-layout-focus .chart-paper-side{display:none}
+.chart-layout-focus .chart-canvas{min-height:560px}
+.chart-layout-wide .chart-paper-side{width:290px;flex-basis:290px}
+.chart-density-compact .chart-head,.chart-density-compact .chart-layout-manager{padding-top:4px;padding-bottom:4px}
+.chart-density-compact .chart-timeframe-picker button,.chart-density-compact .chart-range-bar button{padding-top:3px;padding-bottom:3px}
+@media(max-width:900px){.chart-layout-manager{align-items:stretch}.chart-template-actions{width:100%}.chart-template-actions input{flex:1}.chart-layout-wide .chart-paper-side{width:100%;flex-basis:100%}}
+@media(max-width:600px){.chart-template-actions>*{flex:1 1 42%;width:auto}.chart-layout-presets{width:100%}.chart-layout-manager button,.chart-layout-manager select,.chart-layout-manager input{font-size:11px}.chart-layout-focus .chart-canvas{min-height:360px}}

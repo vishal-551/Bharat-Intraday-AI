@@ -128,7 +128,13 @@ Do not invent entity details or user estimates. Complete placeholders before sen
 
 **If paper simulation is not permitted:** keep licensed data completely out of the paper portfolio and backtesting input path. Do not assume that a research-only label overrides vendor or exchange restrictions. Use a separately licensed data source whose written terms explicitly permit the intended use, or leave the feature disabled.
 
-## 6. Official references checked (28 December 2026)
+## 6. Protocol-document review (public reference only)
+
+The public TrueData WebSocket reference currently documents sandbox and production streaming environments, shows example ports 8086 (sandbox) and 8084 (production), and gives a credential-bearing `wss://push.truedata.in:...` URL pattern. It describes a successful-login entitlement response with subscribed segments, maximum symbols and tick/1-minute/5-minute subscription modes. Its listed tick packet fields include symbol ID, timestamp, LTP/LTQ, ATP, total traded quantity, OHLC/previous close, OI, turnover, special tag, tick sequence number and optional bid/ask quantities; bar packets list symbol ID, timestamp, OHLC, volume and OI. These are documentation-level field names only: the page does not fully define an unambiguous serialization/framing schema, timestamp timezone guarantees, sequence reset rules, reconnect/replay behaviour, heartbeat, correction semantics or error catalogue. The page is marked as updated almost two years ago. We therefore did not implement a live parser or connect to the sample endpoint. Obtain current vendor-issued versioned documentation and sandbox payload captures before protocol-specific implementation.
+
+A vendor-neutral normalized tick contract and tests now check required identity/timestamp/sequence/price/volume fields and reject malformed values. These tests validate our internal canonical model only; they are not a substitute for TrueData wire-protocol conformance. NSE feed delivery protocol remains unspecified pending NSE Data & Analytics response.
+
+## 7. Official references checked (28 December 2026)
 
 - TrueData API product and published terms: https://www.truedata.in/products/marketdataapi
 - TrueData API overview and compliance statements: https://www.truedata.in/market-data-apis

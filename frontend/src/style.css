@@ -476,3 +476,21 @@ main{max-width:none!important;width:100%;margin:0!important;min-width:0;padding:
 .chart-paper-body .paper-history{display:flex;flex-direction:column;gap:6px;min-width:0}
 .chart-paper-body .paper-history span{font-size:10px;color:#a9bacd}
 @media(max-width:900px){.chart-paper-body{grid-template-columns:1fr}.chart-paper-body .paper-ticket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Bharat Trade full-chart terminal: use the available viewport instead of a narrow 900px column. */
+.app:has(.terminal-toolbar)>main{max-width:none;width:100%;margin:0;padding-left:clamp(18px,2vw,34px);padding-right:clamp(18px,2vw,34px)}
+.wide:has(.terminal-toolbar){width:100%;max-width:none;margin-top:12px}
+.wide:has(.terminal-toolbar)>.chart-panel{width:100%;max-width:none}
+.wide:has(.terminal-toolbar)>.terminal-toolbar{width:100%;max-width:none}
+.overview-full-chart{background:linear-gradient(110deg,#126b61,#164e72);border-color:#38c9c2;color:#eaffff;font-weight:700;white-space:nowrap}
+.overview-full-chart:hover{box-shadow:0 0 18px rgba(57,231,255,.2)}
+@media(min-width:1450px){
+ .wide:has(.terminal-toolbar) .chart-stage{grid-template-columns:minmax(0,1fr) clamp(270px,20vw,350px)}
+ .wide:has(.terminal-toolbar) .chart-stage .chart-canvas{height:clamp(520px,69vh,820px)}
+}
+@media(max-width:760px){
+ .app:has(.terminal-toolbar)>main{padding-left:10px;padding-right:10px}
+ .wide:has(.terminal-toolbar){margin-top:8px}
+ .overview-full-chart{width:100%}
+}

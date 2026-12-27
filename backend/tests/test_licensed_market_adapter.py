@@ -3,6 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import asyncio
 import pytest
 from app.licensed_market_adapter import LicensedMarketDataAdapter, VendorApproval, REQUIRED_APPROVALS
 
@@ -35,9 +36,8 @@ def test_missing_vendor_scope_keeps_adapter_not_ready(monkeypatch):
     assert "paper_simulation" in status["missing_approvals"]
 
 
-@pytest.mark.asyncio
-async def test_adapter_connect_fails_closed_even_with_environment_flag(monkeypatch):
+def test_adapter_connect_fails_closed_even_with_environment_flag(monkeypatch):
     monkeypatch.setenv("LICENSED_MARKET_DATA_ENABLED", "true")
     adapter = LicensedMarketDataAdapter()
     with pytest.raises(RuntimeError, match="pending written approvals"):
-        await adapter.connect(object())
+        asyncio.run(adapter.connect(object()))

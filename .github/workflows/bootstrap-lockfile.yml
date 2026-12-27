@@ -1,5 +1,10 @@
 name: Bootstrap reproducible frontend lockfile
 on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/package.json"
+      - ".github/workflows/bootstrap-lockfile.yml"
   workflow_dispatch:
 permissions:
   contents: write

@@ -1,4 +1,7 @@
 from datetime import datetime
+from collections import defaultdict, deque
+from threading import Lock
+import time
 import os
 from zoneinfo import ZoneInfo
 from fastapi import FastAPI, HTTPException, Query, Depends, Header
@@ -21,6 +24,32 @@ from .admin import router as admin_router, require_admin
 
 app=FastAPI(title="Bharat Intraday AI",version="1.0.0",description="Indian market information and research assistant. No trade execution.")
 app.include_router(admin_router)
+
+# Per-process abuse throttling for public credential endpoints. For multi-instance
+# deployments, enforce the same or stricter limits at the edge/API gateway.
+_auth_limit_lock = Lock()
+_auth_attempts = defaultdict(deque)
+_AUTH_WINDOW_SECONDS = 60
+_AUTH_MAX_REQUESTS = 8
+
+@app.middleware("http")
+async def throttle_auth_endpoints(request, call_next):
+    if request.url.path in {"/api/account/login", "/api/account/register"}:
+        client_key = request.client.host if request.client else "unknown-client"
+        now = time.monotonic()
+        with _auth_limit_lock:
+            attempts = _auth_attempts[client_key]
+            while attempts and now - attempts[0] > _AUTH_WINDOW_SECONDS:
+                attempts.popleft()
+            if len(attempts) >= _AUTH_MAX_REQUESTS:
+                from fastapi.responses import JSONResponse
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Too many authentication requests. Try again in one minute."},
+                    headers={"Retry-After": "60", "Cache-Control": "no-store"},
+                )
+            attempts.append(now)
+    return await call_next(request)
 
 @app.get("/", include_in_schema=False)
 def app_home():

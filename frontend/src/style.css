@@ -349,3 +349,15 @@ footer{margin:28px 0 8px;padding:18px 4px;border-top:1px solid #24384d;text-alig
 .chart-inline-trade .inline-sell{background:#9c3048;border:1px solid #f06d85;color:#fff}
 .chart-drawing-note{position:absolute;z-index:6;left:50px;bottom:9px;padding:5px 8px;border:1px solid #3b748a;border-radius:5px;background:#102b3d;color:#b9edf0;font-size:9px;pointer-events:none}
 @media(max-width:760px){.chart-workspace{grid-template-columns:30px minmax(0,1fr);gap:4px}.chart-tool-rail{padding:5px 1px}.chart-tool-rail button{width:25px;height:28px;font-size:15px}.chart-inline-trade{top:7px;left:7px}.chart-inline-trade button{min-width:48px;padding:5px 7px;font-size:9px}.chart-paper-side{width:108px;flex-basis:108px}}
+
+
+/* Unified Market Agent chart plan */
+.chart-agent-plan{display:flex;flex-direction:column;gap:7px;width:100%;padding:9px 10px;margin-bottom:8px;border:1px solid rgba(64,151,173,.32);border-radius:8px;background:linear-gradient(110deg,rgba(13,48,65,.78),rgba(13,26,43,.9))}
+.chart-agent-plan>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chart-agent-plan>div:first-child small{font-size:8px;letter-spacing:.7px;color:#72cbd0}
+.chart-agent-plan>div:first-child strong{font-size:10px;color:#e9c66e;letter-spacing:.3px}
+.chart-plan-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.chart-plan-levels span{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-radius:5px;background:rgba(27,48,68,.8);font-size:8px;color:#8fa8bc}
+.chart-plan-levels b{font-size:10px;color:#e3eef7}
+.chart-agent-plan>small{font-size:9px;line-height:1.45;color:#a8bacb}
+@media(max-width:760px){.chart-plan-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-agent-plan{padding:7px}.chart-agent-plan>div:first-child small{font-size:7px}}

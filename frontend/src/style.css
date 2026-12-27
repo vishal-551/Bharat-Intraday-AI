@@ -686,3 +686,25 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
 .indicator-library-pinned>span{font-size:10px;color:#c0d2e1}
 .indicator-dropdown .indicator-dropdown-group{min-width:0}
 @media(max-width:760px){.indicator-dropdown{position:fixed;top:72px;left:8px;right:8px;width:auto;max-height:calc(100dvh - 90px)}.indicator-library-results{max-height:35vh}}
+
+/* Fibonacci drawing settings dialog */
+.fib-library-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #23394f}
+.fib-library-row span{flex:1;min-width:120px;font-size:10px;color:#c7d9e8}
+.fib-library-row button{padding:5px 8px;font-size:9px}
+.fib-settings-backdrop{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:18px;background:rgba(1,7,15,.72);backdrop-filter:blur(5px)}
+.fib-settings-dialog{width:min(460px,100%);max-height:min(82vh,650px);overflow:auto;padding:16px;border:1px solid #36536e;border-radius:13px;background:#101e30;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.fib-settings-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid #263d55}
+.fib-settings-dialog>header b{font-size:14px}
+.fib-settings-dialog>header button{padding:5px 10px;font-size:18px}
+.fib-settings-dialog>nav{display:flex;gap:7px;padding:12px 0;border-bottom:1px solid #263d55}
+.fib-settings-dialog>nav button{padding:7px 12px;font-size:11px}
+.fib-settings-dialog>nav button.active{border-color:#48c7aa;background:#17453d;color:#c9ffef}
+.fib-settings-body{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}
+.fib-settings-body>label{display:grid;gap:6px;color:#a9bfd2;font-size:11px}
+.fib-settings-body input:not([type=checkbox]),.fib-settings-body select{width:100%;min-width:0;padding:8px;font-size:12px}
+.fib-settings-body input[type=color]{height:38px}
+.fib-settings-body p{grid-column:1/-1;margin:4px 0 0;color:#9eb5c9;font-size:11px}
+.fib-settings-body .fib-check{display:flex;align-items:center;gap:8px;grid-column:auto}
+.fib-settings-body .fib-check input{accent-color:#39c5a5}
+.fib-settings-dialog>footer{display:flex;justify-content:flex-end;margin:0;padding-top:12px;border-top:1px solid #263d55}
+@media(max-width:520px){.fib-settings-body{grid-template-columns:1fr}.fib-settings-backdrop{padding:9px}.fib-settings-dialog{max-height:88vh}}

@@ -50,10 +50,26 @@ class FreeMarketFeed:
     def status(self):
         now = time.time()
         with self._lock:
-            ages = {f"{s[0]}:{s[1]}:{s[2]}": round(now - self._cache_at[s], 1) for s in self._cache_at}
+            ages = {}
+            for cache_key, cached_at in self._cache_at.items():
+                if len(cache_key) == 3:
+                    symbol, interval, period = cache_key
+                elif len(cache_key) == 2:
+                    symbol, interval = cache_key
+                    period = "legacy"
+                else:
+                    continue
+                ages[f"{symbol}:{interval}:{period}"] = round(now - cached_at, 1)
         latest = []
         with self._lock:
-            for (symbol, interval, period), bars in self._cache.items():
+            for cache_key, bars in self._cache.items():
+                if len(cache_key) == 3:
+                    symbol, interval, period = cache_key
+                elif len(cache_key) == 2:
+                    symbol, interval = cache_key
+                    period = "legacy"
+                else:
+                    continue
                 if bars:
                     latest.append({"symbol": symbol, "timeframe": interval, "period": period, "timestamp": bars[-1].get("time")})
         latest.sort(key=lambda x: x["timestamp"] or "", reverse=True)
@@ -111,6 +127,12 @@ class FreeMarketFeed:
         with self._lock:
             cached = self._cache.get(cache_key)
             cached_at = self._cache_at.get(cache_key, 0)
+            if cached is None:
+                legacy_key = (key, interval)
+                cached = self._cache.get(legacy_key)
+                cached_at = self._cache_at.get(legacy_key, 0)
+            else:
+                legacy_key = None
             if cached is not None and now - cached_at < CACHE_SECONDS:
                 return cached.copy()
         ticker = SYMBOLS[key]
@@ -153,6 +175,10 @@ class FreeMarketFeed:
             self.last_error = type(exc).__name__ + ": " + str(exc)[:180]
             with self._lock:
                 old = self._cache.get(cache_key)
+                fallback_key = cache_key
+                if old is None:
+                    fallback_key = (key, interval)
+                    old = self._cache.get(fallback_key)
                 if old:
                     self._fallback_active.add(cache_key)
             if old:

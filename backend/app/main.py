@@ -173,8 +173,20 @@ def candles(symbol:str,timeframe:str=Query(default="5m",pattern="^(1m|2m|5m|15m|
     key=symbol.upper()
     if key not in feed.status()["symbols"]: raise HTTPException(404,"Symbol not in watchlist")
     try:
-        interval = timeframe if period in {"1d","5d"} else ("1d" if period in {"1mo","3mo","ytd","1y"} else "1wk" if period in {"5y","10y"} else "1mo")
-        bars=feed.history(key,interval,period=period)
+        # Preserve the selected intraday timeframe. Yahoo's free history windows
+        # vary by interval, so cap lookback instead of silently returning daily bars.
+        max_period_by_interval = {
+            "1m": "7d", "2m": "60d", "5m": "60d",
+            "15m": "60d", "30m": "60d", "60m": "730d",
+        }
+        period_rank = {
+            "1d": 1, "5d": 5, "7d": 7, "1mo": 30, "3mo": 90,
+            "ytd": 365, "1y": 365, "60d": 60, "730d": 730,
+            "5y": 1825, "10y": 3650, "max": 9999,
+        }
+        max_period = max_period_by_interval[timeframe]
+        selected_period = period if period_rank.get(period, 9999) <= period_rank[max_period] else max_period
+        bars=feed.history(key,timeframe,period=selected_period)
     except (RuntimeError,ValueError) as exc: raise HTTPException(503,str(exc))
     return {"symbol":key,"interval":timeframe,"range":period,"data_status":"FREE_YAHOO_UNVERIFIED","candles":bars,"warning":"Unofficial source; verify timestamp and quote independently."}
 @app.get("/api/analysis/{symbol}")

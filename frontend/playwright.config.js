@@ -14,7 +14,7 @@ export default defineConfig({
     { name: 'chromium-mobile-touch', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'npx vite --host 127.0.0.1 --port 4174 --strictPort',
+    command: 'npx vite --base / --host 127.0.0.1 --port 4174 --strictPort',
     cwd: '.',
     url: 'http://127.0.0.1:4174/',
     reuseExistingServer: !process.env.CI,

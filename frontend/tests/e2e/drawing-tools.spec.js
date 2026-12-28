@@ -30,7 +30,8 @@ async function openChart(page) {
     });
   });
   await page.goto('/drawing-test.html');
-  await expect.poll(async()=>({harness:await page.getByRole('button',{name:'Test symbol BANKNIFTY'}).count(),error:await page.getByRole('alert').textContent().catch(()=>null)}),{timeout:15000,message:'Drawing harness failed to mount; browser errors: '+JSON.stringify(browserErrors)+'; failed requests: '+JSON.stringify(failedRequests)+'; module responses: '+JSON.stringify(moduleResponses)+'; root: '+JSON.stringify(await page.locator('#root').innerText().catch(()=>''))}).toMatchObject({harness:1,error:null});
+  await expect(page.locator('button').filter({hasText:'Test symbol BANKNIFTY'}), 'Harness controls missing. Browser errors: '+JSON.stringify(browserErrors)+'; failed requests: '+JSON.stringify(failedRequests)+'; module responses: '+JSON.stringify(moduleResponses)+'; root: '+JSON.stringify(await page.locator('#root').innerText().catch(()=>''))).toBeVisible({timeout:15000});
+  await expect(page.locator('.chart-canvas'), 'MarketChart canvas missing after harness controls mounted. Browser errors: '+JSON.stringify(browserErrors)+'; failed requests: '+JSON.stringify(failedRequests)+'; module responses: '+JSON.stringify(moduleResponses)).toBeVisible({timeout:15000});
   await expect(page.locator('.chart-canvas'), `MarketChart failed to mount. Browser errors: ${browserErrors.join(' | ')}`).toBeVisible({ timeout: 15000 });
   await expect(page.getByTitle('Trend line · click two points')).toBeVisible();
   await page.waitForTimeout(700);

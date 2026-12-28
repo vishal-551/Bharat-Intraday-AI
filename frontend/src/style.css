@@ -1132,3 +1132,9 @@ main>.wide{width:100%;max-width:none;margin-top:10px}
     padding: 4px 5px !important;
   }
 }
+
+
+/* Explicit timestamp-based candle freshness, separate from provider connectivity. */
+.candle-age-label{display:inline-flex;margin:4px 8px 5px 0;font-size:11px;line-height:1.4;font-weight:700}
+.candle-age-label.is-recent{color:#70ddb1}
+.candle-age-label.is-stale{color:#ffb66b}

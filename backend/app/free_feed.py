@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from threading import Lock
+from collections import deque
 import time
 import pandas as pd
 import yfinance as yf
@@ -46,6 +47,16 @@ class FreeMarketFeed:
         self._fallback_active = set()
         self._lock = Lock()
         self.last_error = None
+        self._fetch_samples = deque(maxlen=100)
+        self._last_fetch_at = None
+        self._last_fetch_latency_ms = None
+
+    def _record_fetch(self, started_at: float):
+        elapsed_ms = round((time.perf_counter() - started_at) * 1000, 1)
+        with self._lock:
+            self._last_fetch_latency_ms = elapsed_ms
+            self._last_fetch_at = datetime.now(IST).isoformat()
+            self._fetch_samples.append(elapsed_ms)
 
     def status(self):
         now = time.time()
@@ -95,7 +106,17 @@ class FreeMarketFeed:
                 {"symbol": symbol, "timeframe": interval}
                 for symbol, interval in sorted(fallback_keys)
             ]
+        with self._lock:
+            fetch_samples = sorted(self._fetch_samples)
+            latency_metrics = {
+                "last_fetch_latency_ms": self._last_fetch_latency_ms,
+                "last_fetch_at": self._last_fetch_at,
+                "fetch_sample_count": len(fetch_samples),
+                "fetch_latency_p50_ms": fetch_samples[int((len(fetch_samples) - 1) * 0.50)] if fetch_samples else None,
+                "fetch_latency_p95_ms": fetch_samples[int((len(fetch_samples) - 1) * 0.95)] if fetch_samples else None,
+            }
         return {
+            **latency_metrics,
             "provider": "Yahoo Finance (unofficial free source)",
             "state": "cached_data_available" if ages else "ready_no_data_yet",
             "configured": True,
@@ -140,6 +161,7 @@ class FreeMarketFeed:
             if cached is not None and now - cached_at < CACHE_SECONDS:
                 return cached.copy()
         ticker = SYMBOLS[key]
+        fetch_started = time.perf_counter()
         try:
             frame = yf.Ticker(ticker).history(
                 period=selected_period, interval=interval, auto_adjust=False,
@@ -163,6 +185,7 @@ class FreeMarketFeed:
             } for idx, row in frame.iterrows()]
             if not records:
                 raise RuntimeError("Provider returned no usable candles")
+            self._record_fetch(fetch_started)
             with self._lock:
                 self._cache[cache_key] = records
                 self._cache_at[cache_key] = time.time()
@@ -171,6 +194,7 @@ class FreeMarketFeed:
                 self.last_error = None
             return records
         except Exception as exc:
+            self._record_fetch(fetch_started)
             # Keep this request's error local: another concurrent refresh may clear
             # self.last_error after a successful fetch before this request raises.
             error_message = type(exc).__name__ + ": " + str(exc)[:180]

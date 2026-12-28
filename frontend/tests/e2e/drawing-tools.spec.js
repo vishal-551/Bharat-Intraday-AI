@@ -14,15 +14,20 @@ const candles = Array.from({ length: 90 }, (_, i) => {
 });
 
 async function openChart(page) {
-  await page.route('**/api/candles/**', async route => {
+  const browserErrors = [];
+  page.on('pageerror', error => browserErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') browserErrors.push(message.text()); });
+  await page.route('**/candles/**', async route => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ candles, data_status: 'test-fixture' }),
+      headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' },
+      body: JSON.stringify({ symbol: 'NIFTY 50', interval: '5m', data_status: 'test-fixture', candles }),
     });
   });
   await page.goto('/drawing-test.html');
-  await expect(page.locator('.chart-canvas')).toBeVisible();
+  await expect(page.getByTestId('drawing-harness')).toBeVisible();
+  await expect(page.locator('.chart-canvas'), `MarketChart failed to mount. Browser errors: ${browserErrors.join(' | ')}`).toBeVisible({ timeout: 15000 });
   await expect(page.getByTitle('Trend line · click two points')).toBeVisible();
   await page.waitForTimeout(700);
 }

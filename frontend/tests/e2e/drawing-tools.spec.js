@@ -15,8 +15,12 @@ const candles = Array.from({ length: 90 }, (_, i) => {
 
 async function openChart(page) {
   const browserErrors = [];
+  const failedRequests = [];
+  const moduleResponses = [];
   page.on('pageerror', error => browserErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') browserErrors.push(message.text()); });
+  page.on('requestfailed', request => failedRequests.push({url:request.url(),error:request.failure()?.errorText}));
+  page.on('response', response => { if (/drawing-test|drawing-test\\.jsx|MarketChart|\\.jsx($|\\?)/.test(response.url())) moduleResponses.push({url:response.url(),status:response.status()}); });
   await page.route('**/candles/**', async route => {
     await route.fulfill({
       status: 200,
@@ -26,7 +30,7 @@ async function openChart(page) {
     });
   });
   await page.goto('/drawing-test.html');
-  await expect.poll(async()=>({harness:await page.getByTestId('drawing-harness').count(),error:await page.getByRole('alert').textContent().catch(()=>null)}),{timeout:15000,message:'Drawing harness failed to mount; browser errors: '+browserErrors.join(' | ')}).toMatchObject({harness:1,error:null});
+  await expect.poll(async()=>({harness:await page.getByTestId('drawing-harness').count(),error:await page.getByRole('alert').textContent().catch(()=>null)}),{timeout:15000,message:'Drawing harness failed to mount; browser errors: '+JSON.stringify(browserErrors)+'; failed requests: '+JSON.stringify(failedRequests)+'; module responses: '+JSON.stringify(moduleResponses)+'; root: '+JSON.stringify(await page.locator('#root').innerText().catch(()=>''))}).toMatchObject({harness:1,error:null});
   await expect(page.locator('.chart-canvas'), `MarketChart failed to mount. Browser errors: ${browserErrors.join(' | ')}`).toBeVisible({ timeout: 15000 });
   await expect(page.getByTitle('Trend line · click two points')).toBeVisible();
   await page.waitForTimeout(700);

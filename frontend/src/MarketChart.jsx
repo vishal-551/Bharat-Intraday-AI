@@ -89,6 +89,16 @@ export default function MarketChart({accountToken,symbol,timeframe,onStatus,onPr
     const json=await candleRes.json();
     const rows=(json.candles||[]).map(x=>({...x,time:Math.floor(new Date(x.time).getTime()/1000)})).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close));
     if(!active||!rows.length||!chartRef.current?.candles)return;
+    const previousRows=chartRef.current.rawRows||[];
+    const previousLast=previousRows[previousRows.length-1];
+    const latest=rows[rows.length-1];
+    // Avoid recalculating every overlay and repainting the complete chart when
+    // the provider has not published a new/changed candle.
+    if(previousLast&&previousLast.time===latest.time&&previousLast.close===latest.close&&previousRows.length===rows.length){
+      if(active&&json.data_status)setState('');
+      if(healthRes.ok){const health=await healthRes.json();if(active)setFeedHealth(health);}
+      return;
+    }
     const threshold=Number(alertLevel);if(threshold>0&&rows[rows.length-1].close>=threshold&&!alertFired.current){alertFired.current=true;setAlertMessage('Price crossed alert level '+threshold);if('Notification'in window&&Notification.permission==='granted')new Notification('Bharat Trade price alert',{body:symbol+' reached '+rows[rows.length-1].close});}
     chartRef.current.candles.setData(rows);
     chartRef.current.closeLine?.setData(rows.map(x=>({time:x.time,value:x.close})));
@@ -125,7 +135,7 @@ export default function MarketChart({accountToken,symbol,timeframe,onStatus,onPr
     if(active&&json.data_status)setState('');
    }catch(e){if(active){setState('Feed refresh unavailable · last displayed candle retained');setFeedHealth(p=>p?{...p,agent_state:'FEED_INTERRUPTED',operator_message:'Latest refresh failed. Displayed candles may be stale.'}:p);}}
   };
-  const timer=window.setInterval(refresh,15000);
+  const timer=window.setInterval(refresh,30000);
   const healthTimer=window.setInterval(async()=>{try{const r=await fetch(API+'/market-data/agent',{cache:'no-store'});if(r.ok&&active)setFeedHealth(await r.json())}catch{}},30000);
   refresh();
   return()=>{active=false;window.clearInterval(timer);window.clearInterval(healthTimer)};

@@ -694,9 +694,24 @@ def market_agent_output(symbol: str, timeframe: str = Query(default="15m", patte
     team["requested_symbol"] = key
     team["research_timeframe"] = timeframe
     # Curated book notes and official free learning resources are server-side research context.
-    learned_resources = recent_records("learning_resource", 30)
-    team["learning_context"] = {"books": library()["books"], "open_resources": library()["open_resources"], "psychology": psychology()["biases"], "recently_discovered_catalog_resources": [row.get("payload", {}) for row in learned_resources]}
-    team["knowledge_notice"] = "Metadata and original study notes only; no copyrighted book chapters are copied."
+    # Research output remains useful when the optional learning store is offline.
+    # Never write to SQLite here: configured MongoDB failures stay fail-closed.
+    try:
+        learned_resources = recent_records("learning_resource", 30)
+        memory_state = {"available": True, "storage": "persistent_store"}
+        catalog_resources = [row.get("payload", {}) for row in learned_resources]
+    except RuntimeError as exc:
+        learned_resources = []
+        catalog_resources = []
+        memory_state = {
+            "available": False,
+            "storage": "unavailable",
+            "reason": "Persistent research memory is temporarily unavailable.",
+            "error_type": type(exc).__name__,
+            "writes_disabled": True,
+        }
+    team["learning_context"] = {"books": library()["books"], "open_resources": library()["open_resources"], "psychology": psychology()["biases"], "recently_discovered_catalog_resources": catalog_resources, "persistent_memory": memory_state}
+    team["knowledge_notice"] = "Metadata and original study notes only; no copyrighted book chapters are copied. Research memory is optional for this read-only report; durable writes remain disabled while MongoDB is unavailable."
     return team
 
 

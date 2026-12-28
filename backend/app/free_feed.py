@@ -8,6 +8,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from threading import Lock
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import time
 import pandas as pd
 import yfinance as yf
@@ -235,24 +236,42 @@ class FreeMarketFeed:
         return report
 
     def snapshot(self):
-        rows = []
-        for symbol in SYMBOLS:
+        # Keep the homepage market strip responsive: fetch the core NSE indices
+        # concurrently instead of serially requesting every supported equity.
+        # Yahoo 1m candles are still unofficial interval data, not exchange ticks.
+        symbols = (
+            "NIFTY 50", "BANKNIFTY", "FINNIFTY", "INDIA VIX",
+            "MIDCPNIFTY", "NIFTY NEXT 50", "GIFT NIFTY", "SENSEX",
+            "BSE BANKEX", "NIFTY 100",
+        )
+
+        def build_row(symbol):
             try:
-                bars = self.history(symbol, "5m")
+                bars = self.history(symbol, "1m", period="5d")
                 last = bars[-1]
-                previous = bars[-2]["close"] if len(bars) > 1 else last["open"]
-                change = ((last["close"] / previous) - 1) * 100 if previous else 0
-                rows.append({
-                    "symbol": symbol, "price": round(last["close"], 2),
+                today = datetime.now(IST).date()
+                dated = [(bar, datetime.fromisoformat(bar["time"]).astimezone(IST).date()) for bar in bars]
+                today_bars = [bar for bar, day in dated if day == today]
+                prior_bars = [bar for bar, day in dated if day < today]
+                session_open_reference = prior_bars[-1]["close"] if prior_bars else (today_bars[0]["open"] if today_bars else last["open"])
+                change = ((last["close"] / session_open_reference) - 1) * 100 if session_open_reference else 0
+                return {
+                    "symbol": symbol,
+                    "price": round(last["close"], 2),
                     "change_pct": round(change, 2),
                     "status": "FREE_YAHOO_UNVERIFIED",
-                    "tick_time": last["time"]
-                })
-            except RuntimeError:
-                rows.append({
+                    "tick_time": last["time"],
+                    "quote_interval": "1m",
+                    "change_basis": "previous_session_close",
+                }
+            except (RuntimeError, ValueError, IndexError):
+                return {
                     "symbol": symbol, "price": None, "change_pct": None,
-                    "status": "DATA_UNAVAILABLE", "tick_time": None
-                })
-        return rows
+                    "status": "DATA_UNAVAILABLE", "tick_time": None,
+                    "quote_interval": "1m", "change_basis": "previous_session_close",
+                }
+
+        with ThreadPoolExecutor(max_workers=5, thread_name_prefix="market-snapshot") as pool:
+            return list(pool.map(build_row, symbols))
 
 feed = FreeMarketFeed()

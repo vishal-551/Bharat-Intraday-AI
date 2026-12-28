@@ -26,7 +26,7 @@ async function openChart(page) {
     });
   });
   await page.goto('/drawing-test.html');
-  await expect(page.getByTestId('drawing-harness')).toBeVisible();
+  await expect.poll(async()=>({harness:await page.getByTestId('drawing-harness').count(),error:await page.getByRole('alert').textContent().catch(()=>null)}),{timeout:15000,message:'Drawing harness failed to mount; browser errors: '+browserErrors.join(' | ')}).toMatchObject({harness:1,error:null});
   await expect(page.locator('.chart-canvas'), `MarketChart failed to mount. Browser errors: ${browserErrors.join(' | ')}`).toBeVisible({ timeout: 15000 });
   await expect(page.getByTitle('Trend line · click two points')).toBeVisible();
   await page.waitForTimeout(700);

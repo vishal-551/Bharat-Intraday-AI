@@ -30,7 +30,7 @@ async function openChart(page) {
     });
   });
   await page.goto('/drawing-test.html');
-  await expect.poll(async()=>({harness:await page.getByTestId('drawing-harness').count(),error:await page.getByRole('alert').textContent().catch(()=>null)}),{timeout:15000,message:'Drawing harness failed to mount; browser errors: '+JSON.stringify(browserErrors)+'; failed requests: '+JSON.stringify(failedRequests)+'; module responses: '+JSON.stringify(moduleResponses)+'; root: '+JSON.stringify(await page.locator('#root').innerText().catch(()=>''))}).toMatchObject({harness:1,error:null});
+  await expect.poll(async()=>({harness:await page.getByRole('button',{name:'Test symbol BANKNIFTY'}).count(),error:await page.getByRole('alert').textContent().catch(()=>null)}),{timeout:15000,message:'Drawing harness failed to mount; browser errors: '+JSON.stringify(browserErrors)+'; failed requests: '+JSON.stringify(failedRequests)+'; module responses: '+JSON.stringify(moduleResponses)+'; root: '+JSON.stringify(await page.locator('#root').innerText().catch(()=>''))}).toMatchObject({harness:1,error:null});
   await expect(page.locator('.chart-canvas'), `MarketChart failed to mount. Browser errors: ${browserErrors.join(' | ')}`).toBeVisible({ timeout: 15000 });
   await expect(page.getByTitle('Trend line · click two points')).toBeVisible();
   await page.waitForTimeout(700);
@@ -40,7 +40,7 @@ test('Playwright Vite server serves harness from root base path', async ({ page 
   const response = await page.goto('/drawing-test.html');
   expect(response?.status()).toBe(200);
   expect(new URL(page.url()).pathname).toBe('/drawing-test.html');
-  await expect(page.getByTestId('drawing-harness')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Test symbol BANKNIFTY'})).toBeVisible();
 });
 
 async function selectToolAndDraw(page, title) {

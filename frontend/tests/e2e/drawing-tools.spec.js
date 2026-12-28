@@ -32,6 +32,13 @@ async function openChart(page) {
   await page.waitForTimeout(700);
 }
 
+test('Playwright Vite server serves harness from root base path', async ({ page }) => {
+  const response = await page.goto('/drawing-test.html');
+  expect(response?.status()).toBe(200);
+  expect(new URL(page.url()).pathname).toBe('/drawing-test.html');
+  await expect(page.getByTestId('drawing-harness')).toBeVisible();
+});
+
 async function selectToolAndDraw(page, title) {
   const canvas = page.locator('.chart-canvas');
   const box = await canvas.boundingBox();
